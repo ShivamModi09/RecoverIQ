@@ -4,3 +4,10 @@ __pycache__/
 .env
 .cursorrules
 .antigravity-agent.md
+
+# Uploaded test contracts & sensitive customer/test files
+data/uploaded_contracts/*
+!data/uploaded_contracts/.gitkeep
+
+# Subpackage cache
+contract_intelligence/__pycache__/

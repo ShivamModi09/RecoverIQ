@@ -62,7 +62,7 @@ Following our review with senior leadership, we incorporated Sayan's exact guida
 ┌─────────────────────────────────────────────────────────┐
 │ 2. Recovery Calculation Engine                          │
 │    - Deterministic Reinsurance Domain Logic (No AI math)│
-│    - Excess of Loss, Quota Share, Kitty Check           │
+│    - Excess of Loss (Per Risk & Cat Event), Kitty Check  │
 │    - Calculates Recoverable $ + Confidence Score        │
 └───────────────────────────┬─────────────────────────────┘
                             │

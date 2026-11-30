@@ -1,0 +1,2566 @@
+{
+  "document": {
+    "file": "Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf",
+    "pages": 32,
+    "umr": "B0917ME2604512",
+    "line_of_business": "Marine & Energy (whole account) excess of loss treaty, London market MRC format",
+    "scanned_pages_no_text_layer": [
+      25,
+      31,
+      32
+    ],
+    "section_start_pages": {
+      "risk_details": 3,
+      "information": 6,
+      "security_details": 7,
+      "subscription": 10,
+      "fiscal": 10,
+      "brokerage": 11,
+      "wording": 12,
+      "execution": 25,
+      "sched_a": 26,
+      "sched_b": 26,
+      "sched_c": 28,
+      "sched_d": 28,
+      "sched_e": 28,
+      "endt_1": 29,
+      "endt_2": 30,
+      "endt_3": 31
+    },
+    "article_pages": {
+      "art_1": 12,
+      "art_2": 12,
+      "art_3": 12,
+      "art_4": 13,
+      "art_5": 13,
+      "art_6": 15,
+      "art_7": 15,
+      "art_8": 15,
+      "art_9": 16,
+      "art_10": 16,
+      "art_11": 17,
+      "art_12": 17,
+      "art_13": 17,
+      "art_14": 18,
+      "art_15": 18,
+      "art_16": 18,
+      "art_17": 18,
+      "art_18": 19,
+      "art_19": 19,
+      "art_20": 19,
+      "art_21": 19,
+      "art_22": 19,
+      "art_23": 20,
+      "art_24": 20,
+      "art_25": 20,
+      "art_26": 20,
+      "art_27": 20,
+      "art_28": 21,
+      "art_29": 21,
+      "art_30": 21,
+      "art_31": 21,
+      "art_32": 21,
+      "art_33": 22,
+      "art_34": 22,
+      "art_35": 22,
+      "art_36": 22,
+      "art_37": 22,
+      "art_38": 22,
+      "art_39": 23,
+      "art_40": 23,
+      "art_41": 23,
+      "art_42": 23,
+      "art_43": 23,
+      "art_44": 23
+    },
+    "disclaimer": "Synthetic. All parties, references, figures and events are fictitious."
+  },
+  "conventions": {
+    "amounts": "USD at 100% of layer unless stated",
+    "signed_lines": "percent of the 95% order",
+    "evidence.quote": "exact text present in the PDF (whitespace-normalised); scanned pages verified via OCR",
+    "time_varying_values": "list of {value, applies_to}"
+  },
+  "fields": [
+    {
+      "field_id": "contract.umr",
+      "category": "Identification",
+      "label": "Unique Market Reference",
+      "value": "B0917ME2604512",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "B0917ME2604512",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "contract.type",
+      "category": "Identification",
+      "label": "Contract type",
+      "value": "Marine and Energy Excess of Loss Reinsurance (whole account, 4 layers)",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "Whole account protection written on a Losses Occurring During basis, in four Layers.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "contract.basis",
+      "category": "Identification",
+      "label": "Coverage basis",
+      "value": "Losses Occurring During (LOD)",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 12,
+          "quote": "This Contract is written on a Losses Occurring During basis.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "contract.reinsured",
+      "category": "Parties",
+      "label": "Reinsured entities",
+      "value": [
+        "Meridian Marine & Energy Insurance Company, Houston, Texas, United States of America",
+        "Meridian Marine & Energy Insurance (UK) Limited, London, United Kingdom"
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "Meridian Marine & Energy Insurance Company, 2400 Post Oak Boulevard",
+          "source": "text layer"
+        },
+        {
+          "page": 3,
+          "quote": "Meridian Marine & Energy Insurance (UK) Limited, 12 Mincing Lane",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "contract.broker",
+      "category": "Parties",
+      "label": "Placing broker / Intermediary",
+      "value": "Halyard Re Brokers Limited (Broker No. 0917)",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 21,
+          "quote": "Halyard Re Brokers Limited is hereby recognised as the Intermediary",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "contract.period",
+      "category": "Period",
+      "label": "Period of cover",
+      "value": {
+        "from": "2026-01-01 00:01 LST",
+        "to": "2026-12-31 24:00 LST",
+        "time_basis": "Local Standard Time at place of loss"
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 12,
+          "quote": "commencing at 00:01 hours Local Standard Time on 1 January 2026 and ending at 24:00 hours Local Standard Time on 31 December 2026",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "contract.currency",
+      "category": "Currency",
+      "label": "Contract currency",
+      "value": "USD",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 18,
+          "quote": "The currency of this Contract is United States Dollars (USD)",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "contract.governing_law",
+      "category": "Legal",
+      "label": "Governing law",
+      "value": "England and Wales",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 22,
+          "quote": "This Contract shall be governed by and construed in accordance with the laws of England and Wales.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "contract.arbitration",
+      "category": "Legal",
+      "label": "Dispute resolution",
+      "value": "Arbitration, seat London, three arbitrators (ARIAS (UK) Rules); 10 years' experience required",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 22,
+          "quote": "The seat of arbitration shall be London, England",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "contract.service_of_suit",
+      "category": "Legal",
+      "label": "Service of Suit",
+      "value": "Applies to Meridian Marine & Energy Insurance Company only, solely to enforce an arbitration award; agent Calloway Pryce LLP, New York",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 22,
+          "quote": "solely for the purpose of enforcing an arbitration award",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "cover.classes",
+      "category": "Business covered",
+      "label": "Classes of business covered",
+      "value": [
+        "Hull and Machinery (incl. IV, disbursements, freight, mortgagees' interest, LoH)",
+        "Cargo and Specie (incl. stock throughput, fine art in transit)",
+        "Upstream Energy (PD, OEE, Control of Well, Energy Construction, LOPI in package)",
+        "Builders' Risks (vessels and offshore units)",
+        "Marine Liabilities (Charterers', Ports & Terminals, Ship Repairers', Stevedores')",
+        "Yachts and Pleasure Craft"
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 12,
+          "quote": "(f) Yachts and Pleasure Craft",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "cover.sublimit.specie",
+      "category": "Business covered",
+      "label": "Specie limit any one Original Policy (100%)",
+      "value": 10000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 12,
+          "quote": "Specie shall be limited to USD 10,000,000 any one Original Policy (100%)",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "cover.sublimit.control_of_well",
+      "category": "Business covered",
+      "label": "Control of Well limit any one Original Policy (100%)",
+      "value": 25000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 12,
+          "quote": "the latter limited to USD 25,000,000 any one Original Policy (100%)",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "cover.sublimit.marine_liabilities",
+      "category": "Business covered",
+      "label": "Marine Liabilities limit any one Original Policy (100%)",
+      "value": 50000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 12,
+          "quote": "limited to USD 50,000,000 any one Original Policy (100%)",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "cover.territory",
+      "category": "Territory",
+      "label": "Territorial scope",
+      "value": "Worldwide incl. transit; excludes Upstream Energy E&P north of 70 deg N except Norwegian Continental Shelf south of 72 deg N",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 13,
+          "quote": "This Contract shall cover losses occurring anywhere in the world",
+          "source": "text layer"
+        },
+        {
+          "page": 13,
+          "quote": "situated north of latitude 70 degrees North",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_1.limit",
+      "category": "Limits",
+      "label": "Layer 1 limit each and every Loss Occurrence (100%)",
+      "value": [
+        {
+          "value": 15000000,
+          "applies_to": "Loss Occurrences commencing 2026-01-01 to 2026-05-31"
+        },
+        {
+          "value": 12500000,
+          "applies_to": "Loss Occurrences commencing on/after 2026-06-01 (Endorsement No. 2)"
+        }
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 7,
+          "quote": "WRITTEN LINES - LAYER 1 (USD 15,000,000 xs USD 10,000,000)",
+          "source": "text layer"
+        },
+        {
+          "page": 30,
+          "quote": "(a) Limit: USD 15,000,000 each and every Loss Occurrence is deleted and replaced by USD 12,500,000 each and every Loss Occurrence.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": "Endorsement No. 2 changes Layer 1 mid-term; Schedule A still shows inception values.",
+      "notes": null
+    },
+    {
+      "field_id": "layer_1.retention",
+      "category": "Retentions / Attachments",
+      "label": "Layer 1 retention (attachment point) each and every Loss Occurrence",
+      "value": [
+        {
+          "value": 10000000,
+          "applies_to": "Loss Occurrences commencing 2026-01-01 to 2026-05-31"
+        },
+        {
+          "value": 12500000,
+          "applies_to": "Loss Occurrences commencing on/after 2026-06-01 (Endorsement No. 2)"
+        }
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "Layer 1: USD 10,000,000 each and every Loss Occurrence.",
+          "source": "text layer"
+        },
+        {
+          "page": 30,
+          "quote": "(b) Retention: USD 10,000,000 each and every Loss Occurrence is deleted and replaced by USD 12,500,000 each and every Loss Occurrence.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": "Endorsement No. 2. Also: Information section shows expiring 2025 Layer 1 as USD 12,500,000 xs USD 10,000,000 - a distractor.",
+      "notes": null
+    },
+    {
+      "field_id": "layer_1.agreement_limit",
+      "category": "Agreement limits",
+      "label": "Layer 1 Agreement Limit (100%)",
+      "value": [
+        {
+          "value": 45000000,
+          "applies_to": "as placed at inception"
+        },
+        {
+          "value": 37500000,
+          "applies_to": "whole period, from 2026-06-01, inclusive of amounts paid on earlier Loss Occurrences (Endorsement No. 2)"
+        }
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 30,
+          "quote": "the Reinsurers' liability under Layer 1 shall not exceed USD 37,500,000 in all",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": "Agreement limit is not simply limit x (1 + reinstatements) after the restructure.",
+      "notes": null
+    },
+    {
+      "field_id": "layer_1.deposit_premium",
+      "category": "Premium",
+      "label": "Layer 1 Deposit Premium (100%)",
+      "value": [
+        {
+          "value": 7770000,
+          "applies_to": "at inception"
+        },
+        {
+          "value": 7206500,
+          "applies_to": "as amended by Endorsement No. 2"
+        }
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 30,
+          "quote": "Layer 1 Deposit Premium is amended from USD 7,770,000 to USD 7,206,500 (100%)",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_1.minimum_premium",
+      "category": "Premium",
+      "label": "Layer 1 Minimum Premium (100%)",
+      "value": [
+        {
+          "value": 6604500,
+          "applies_to": "at inception"
+        },
+        {
+          "value": 6125525,
+          "applies_to": "as amended by Endorsement No. 2"
+        }
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 30,
+          "quote": "Layer 1 Minimum Premium is amended from USD 6,604,500 to USD 6,125,525 (100%)",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_1.rate",
+      "category": "Premium",
+      "label": "Layer 1 adjustable rate on GNPI",
+      "value": [
+        {
+          "value": "1.85%",
+          "applies_to": "GNPI written before 2026-06-01"
+        },
+        {
+          "value": "1.62%",
+          "applies_to": "GNPI written on/after 2026-06-01"
+        }
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 30,
+          "quote": "The Layer 1 Adjustable Rate is amended to 1.62% in respect of GNPI written on or after 1 June 2026",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_1.return_premium_endt2",
+      "category": "Premium",
+      "label": "Layer 1 return premium under Endorsement No. 2 (100%)",
+      "value": 563500,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 30,
+          "quote": "Return premium of USD 563,500 (100%) shall be credited",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_1.reinstatements",
+      "category": "Reinstatements",
+      "label": "Layer 1 number of reinstatements and premium",
+      "value": {
+        "count": 2,
+        "premium_pct": 100
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "Layer 1: two full reinstatements at 100% additional premium.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_2.limit",
+      "category": "Limits",
+      "label": "Layer 2 limit each and every Loss Occurrence (100%)",
+      "value": 25000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 8,
+          "quote": "WRITTEN LINES - LAYER 2 (USD 25,000,000 xs USD 25,000,000)",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_2.retention",
+      "category": "Retentions / Attachments",
+      "label": "Layer 2 retention (attachment point) each and every Loss Occurrence",
+      "value": 25000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "Layer 2: USD 25,000,000 each and every Loss Occurrence.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": "Unchanged by Endorsement No. 2 (explicitly confirmed).",
+      "notes": null
+    },
+    {
+      "field_id": "layer_2.agreement_limit",
+      "category": "Agreement limits",
+      "label": "Layer 2 Agreement Limit (100%)",
+      "value": 50000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "USD 50,000,000",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_2.deposit_premium",
+      "category": "Premium",
+      "label": "Layer 2 Deposit Premium (100%)",
+      "value": 4410000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "USD 4,410,000",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_2.minimum_premium",
+      "category": "Premium",
+      "label": "Layer 2 Minimum Premium (100%)",
+      "value": 3748500,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "USD 3,748,500",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_2.rate",
+      "category": "Premium",
+      "label": "Layer 2 adjustable rate on GNPI",
+      "value": "1.05%",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "1.05%",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_2.reinstatements",
+      "category": "Reinstatements",
+      "label": "Layer 2 number of reinstatements and premium",
+      "value": {
+        "count": 1,
+        "premium_pct": 100
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "Layers 2, 3 and 4: one full reinstatement at 100% additional premium.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_3.limit",
+      "category": "Limits",
+      "label": "Layer 3 limit each and every Loss Occurrence (100%)",
+      "value": 50000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 8,
+          "quote": "WRITTEN LINES - LAYER 3 (USD 50,000,000 xs USD 50,000,000)",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_3.retention",
+      "category": "Retentions / Attachments",
+      "label": "Layer 3 retention (attachment point) each and every Loss Occurrence",
+      "value": 50000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "Layer 3: USD 50,000,000 each and every Loss Occurrence.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_3.agreement_limit",
+      "category": "Agreement limits",
+      "label": "Layer 3 Agreement Limit (100%)",
+      "value": 100000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "USD 100,000,000",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_3.deposit_premium",
+      "category": "Premium",
+      "label": "Layer 3 Deposit Premium (100%)",
+      "value": 3696000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "USD 3,696,000",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_3.minimum_premium",
+      "category": "Premium",
+      "label": "Layer 3 Minimum Premium (100%)",
+      "value": 3141600,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "USD 3,141,600",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_3.rate",
+      "category": "Premium",
+      "label": "Layer 3 adjustable rate on GNPI",
+      "value": "0.88%",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "0.88%",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_3.reinstatements",
+      "category": "Reinstatements",
+      "label": "Layer 3 number of reinstatements and premium",
+      "value": {
+        "count": 1,
+        "premium_pct": 100
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "Layers 2, 3 and 4: one full reinstatement at 100% additional premium.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_4.limit",
+      "category": "Limits",
+      "label": "Layer 4 limit each and every Loss Occurrence (100%)",
+      "value": 75000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 9,
+          "quote": "WRITTEN LINES - LAYER 4 (USD 75,000,000 xs USD 100,000,000)",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_4.retention",
+      "category": "Retentions / Attachments",
+      "label": "Layer 4 retention (attachment point) each and every Loss Occurrence",
+      "value": 100000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "Layer 4: USD 100,000,000 each and every Loss Occurrence.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_4.agreement_limit",
+      "category": "Agreement limits",
+      "label": "Layer 4 Agreement Limit (100%)",
+      "value": 150000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "USD 150,000,000",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_4.deposit_premium",
+      "category": "Premium",
+      "label": "Layer 4 Deposit Premium (100%)",
+      "value": 2982000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "USD 2,982,000",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_4.minimum_premium",
+      "category": "Premium",
+      "label": "Layer 4 Minimum Premium (100%)",
+      "value": 2534700,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "USD 2,534,700",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_4.rate",
+      "category": "Premium",
+      "label": "Layer 4 adjustable rate on GNPI",
+      "value": "0.71%",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "0.71%",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "layer_4.reinstatements",
+      "category": "Reinstatements",
+      "label": "Layer 4 number of reinstatements and premium",
+      "value": {
+        "count": 1,
+        "premium_pct": 100
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "Layers 2, 3 and 4: one full reinstatement at 100% additional premium.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "programme.exhaustion_point",
+      "category": "Limits",
+      "label": "Programme exhaustion point (top of Layer 4)",
+      "value": 175000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 6,
+          "quote": "the programme top has been extended to USD 175,000,000",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": "Derivable from Layer 4: USD 75m xs USD 100m."
+    },
+    {
+      "field_id": "programme.order",
+      "category": "Treaty participation",
+      "label": "Reinsurers' order / cedant co-participation",
+      "value": {
+        "order_pct_of_100": 95,
+        "reinsured_retains_net_pct": 5
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "95% of 100% of each Layer.",
+          "source": "text layer"
+        },
+        {
+          "page": 3,
+          "quote": "The Reinsured shall in addition retain net and unreinsured 5% of each Layer",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": "Signed lines are % of the 95% order, not of 100%.",
+      "notes": null
+    },
+    {
+      "field_id": "layer_1.aad",
+      "category": "Retentions / Attachments",
+      "label": "Annual Aggregate Deductible",
+      "value": {
+        "layer_1": 5000000,
+        "layers_2_4": null
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "Layer 1 only: USD 5,000,000 in the annual aggregate",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": "AAD unchanged by Endorsement No. 2. Losses within the AAD do not trigger reinstatement premium or erode the Agreement Limit (Art. 7.2)."
+    },
+    {
+      "field_id": "limit.gom_named_windstorm",
+      "category": "Limits",
+      "label": "Gulf of Mexico Named Windstorm special aggregate (Layers 3 and 4)",
+      "value": {
+        "layer_3_annual_aggregate": 50000000,
+        "layer_4_annual_aggregate": 75000000,
+        "reinstatement": "none",
+        "erodes_agreement_limit": true
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "being USD 50,000,000 in the aggregate under Layer 3 and USD 75,000,000 in the aggregate under Layer 4",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": "Buried in the LIMIT section of Risk Details; GoM area defined only in Schedule D.",
+      "notes": null
+    },
+    {
+      "field_id": "limit.terrorism",
+      "category": "Limits",
+      "label": "Terrorism aggregate",
+      "value": "One Limit in the annual aggregate per Layer",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 3,
+          "quote": "Reinsurers shall not be liable for more than one Limit in the annual aggregate per Layer for terrorism losses",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "reinstatement.premium_basis",
+      "category": "Reinstatements",
+      "label": "Reinstatement premium calculation basis",
+      "value": "100% of Reinsurers' premium for the Layer, pro rata as to amount reinstated only, irrespective of unexpired period",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "pro rata as to the fraction of the Limit reinstated only, irrespective of the unexpired period of this Contract",
+          "source": "text layer"
+        },
+        {
+          "page": 15,
+          "quote": "calculated pro rata as to the amount reinstated and pro rata as to the unexpired period",
+          "source": "text layer"
+        },
+        {
+          "page": 22,
+          "quote": "In the event of any inconsistency or conflict between the Risk Details and this Wording, the Risk Details shall prevail.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": "Wording Art. 8.2 says pro rata as to amount AND time; Risk Details prevail per Art. 38.2.",
+      "notes": null
+    },
+    {
+      "field_id": "reinstatement.calc_and_payment",
+      "category": "Reinstatements",
+      "label": "Reinstatement premium calculation & payment",
+      "value": "Calculated on Deposit Premium, adjusted on Adjusted Premium; payable with the loss settlement; Reinsurers may deduct from loss payment",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 15,
+          "quote": "Reinstatement premium shall be calculated in the first instance on the Deposit Premium",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "loss_occurrence.definition",
+      "category": "Loss occurrence",
+      "label": "Loss Occurrence definition",
+      "value": "All individual losses arising out of and directly occasioned by one catastrophe or one event, limited by hours clause; marine aggregation rules for H&M (one accident), cargo (one vessel/conveyance/location per voyage), upstream energy (one event at one installation/field)",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "shall mean all individual losses arising out of and directly occasioned by one catastrophe or one event",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "hours.named_windstorm",
+      "category": "Hours clause",
+      "label": "Named Windstorm hours",
+      "value": {
+        "value": 96,
+        "original_wording_value": 72
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 29,
+          "quote": "96 consecutive hours",
+          "source": "text layer"
+        },
+        {
+          "page": 16,
+          "quote": "Named Windstorm: hurricane, typhoon, cyclone, tropical storm or other named windstorm",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": "Wording table says 72 hours; Endorsement No. 1 amends to 96 from inception.",
+      "notes": null
+    },
+    {
+      "field_id": "hours.earthquake",
+      "category": "Hours clause",
+      "label": "Earthquake hours",
+      "value": {
+        "value": 168,
+        "further_limitation": null
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "seaquake, tsunami",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "hours.riot",
+      "category": "Hours clause",
+      "label": "Riot hours",
+      "value": {
+        "value": 72,
+        "further_limitation": "within one city, town, village or port"
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "Within the limits of one city, town,",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "hours.flood",
+      "category": "Hours clause",
+      "label": "Flood hours",
+      "value": {
+        "value": 168,
+        "further_limitation": "within same river basin or watershed"
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "Within the same river basin or",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "hours.freeze",
+      "category": "Hours clause",
+      "label": "Freeze hours",
+      "value": {
+        "value": 168,
+        "further_limitation": null
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "Freeze: freeze, ice, snow and/or ice floe",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "hours.other",
+      "category": "Hours clause",
+      "label": "Other hours",
+      "value": {
+        "value": 72,
+        "further_limitation": null
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "Other: any other catastrophic event not specified above",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "hours.selection_rules",
+      "category": "Hours clause",
+      "label": "Hours clause selection rules",
+      "value": "Reinsured chooses start; not earlier than first recorded individual loss; no overlap; may split longer events into multiple Loss Occurrences",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "no two periods of consecutive hours shall overlap",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "loss_occurrence.aggregation",
+      "category": "Loss occurrence",
+      "label": "Aggregation across policies/classes",
+      "value": "Permitted",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "arising from the same Loss Occurrence may be aggregated",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "uln.definition",
+      "category": "Expense treatment",
+      "label": "Ultimate Net Loss",
+      "value": "Sum actually paid after deducting recoveries, salvages and inuring reinsurance (whether collected or not)",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "shall mean the sum actually paid by the Reinsured in settlement of losses or liability after making deductions",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "expenses.lae_treatment",
+      "category": "Expense treatment",
+      "label": "Loss Adjustment Expense treatment",
+      "value": "Included within ULN (not in addition) - subject to Retention and Limit; staff salaries/overheads excluded",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "shall be included within, and not in addition to, the Ultimate Net Loss",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "expenses.dj_expenses",
+      "category": "Expense treatment",
+      "label": "Declaratory Judgment Expenses",
+      "value": "Included within ULN",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "Declaratory Judgment Expenses, interest on judgments and expenses of litigation",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "expenses.excluded_internal",
+      "category": "Expense treatment",
+      "label": "Internal staff costs",
+      "value": "Excluded",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 16,
+          "quote": "but shall exclude all salaries and office expenses of the Reinsured's permanent staff",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "eco_xpl",
+      "category": "Expense treatment",
+      "label": "ECO / XPL",
+      "value": {
+        "covered_pct": 90,
+        "retained_pct": 10,
+        "within_limit": true,
+        "fraud_carve_out": true
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 17,
+          "quote": "to the extent of 90% of such loss; the remaining 10% shall be retained by the Reinsured net and unreinsured",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "inuring.list",
+      "category": "Inuring reinsurance",
+      "label": "Inuring reinsurances",
+      "value": [
+        {
+          "name": "Upstream Energy Quota Share Treaty",
+          "ref": "QS-UE-2026",
+          "terms": "30% ceded",
+          "inures": true
+        },
+        {
+          "name": "Cargo & Specie Risk Excess of Loss Treaty",
+          "ref": "RXL-CS-2026",
+          "terms": "USD 7.5m xs USD 2.5m each risk",
+          "inures": true
+        },
+        {
+          "name": "Facultative reinsurances",
+          "ref": "various",
+          "inures": true
+        }
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 28,
+          "quote": "QS-UE-2026",
+          "source": "text layer"
+        },
+        {
+          "page": 28,
+          "quote": "RXL-CS-2026",
+          "source": "text layer"
+        },
+        {
+          "page": 17,
+          "quote": "whether such recoveries are actually collected or not",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": "Wording only cross-refers to Schedule C.",
+      "notes": null
+    },
+    {
+      "field_id": "inuring.disregarded",
+      "category": "Inuring reinsurance",
+      "label": "Reinsurances disregarded (do not inure)",
+      "value": [
+        {
+          "name": "Marine Whole Account Aggregate Stop Loss",
+          "ref": "ASL-MW-2026"
+        },
+        {
+          "name": "Gulf of Mexico Industry Loss Warranty",
+          "ref": "ILW-GOM-2026"
+        }
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 28,
+          "quote": "ASL-MW-2026",
+          "source": "text layer"
+        },
+        {
+          "page": 28,
+          "quote": "ILW-GOM-2026",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "net_retained_lines",
+      "category": "Inuring reinsurance",
+      "label": "Net retained lines",
+      "value": "Applies only to portion retained net",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 17,
+          "quote": "This Contract applies only to that portion of any Original Policy which the Reinsured retains net",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "exclusions.list",
+      "category": "Exclusions",
+      "label": "Exclusions",
+      "value": [
+        "War etc. (write-back: hull & cargo war/strikes on standard clauses with <=7 days notice, excl. JWC Listed Areas)",
+        "Nuclear (NIEC PD & Liability - Reinsurance)",
+        "CL370 radioactive / CBBE weapons",
+        "CL380 cyber attack (applies despite original write-back)",
+        "Communicable disease (carve-back for cargo deterioration from quarantine delay)",
+        "P&I (except Charterers' Liability)",
+        "Seepage/pollution unless sudden & accidental (72h discovery / 30 days report); wreck removal capped at 25% of PD loss",
+        "Financial guarantee, credit, political risk, surety, bonds, contract frustration",
+        "Stand-alone LOPI/BI or waiting period < 30 days",
+        "Energy Construction > USD 1.5bn TCV; drilling in > 3,000 m water depth (unless leader agrees)",
+        "Punitive/exemplary damages (save ECO/XPL)",
+        "Pools/associations; XL assumed (except upstream risk XL)",
+        "Land-based property > 25 km inland (except cargo in transit, onshore upstream)",
+        "Terrorism (except with permitted war/strikes; 1 limit annual aggregate)",
+        "Sanctioned business (LMA3100)"
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 14,
+          "quote": "Institute Cyber Attack Exclusion Clause (CL380)",
+          "source": "text layer"
+        },
+        {
+          "page": 14,
+          "quote": "Energy Construction risks where the original total contract value exceeds USD 1,500,000,000",
+          "source": "text layer"
+        },
+        {
+          "page": 14,
+          "quote": "shall in any event be limited to 25% of the physical damage loss to the same vessel or unit",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": null,
+      "notes": "15 numbered exclusions plus an inadvertent-acceptance proviso for 5.6, 5.8, 5.9, 5.12 (30 days)."
+    },
+    {
+      "field_id": "premium.gnpi_estimate",
+      "category": "Premium",
+      "label": "Estimated GNPI",
+      "value": 420000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "estimated at USD 420,000,000",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "premium.minimum_pct",
+      "category": "Premium",
+      "label": "Minimum premium as % of deposit",
+      "value": 85,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "Minimum Premium for each Layer is 85% of the Deposit Premium",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "premium.instalments",
+      "category": "Premium",
+      "label": "Deposit premium instalments",
+      "value": "4 equal quarterly instalments in advance: 1 Jan, 1 Apr, 1 Jul, 1 Oct 2026; settlement due 60 days after each",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "four equal quarterly instalments in advance on 1 January, 1 April, 1 July and 1 October 2026",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "premium.adjustment",
+      "category": "Premium",
+      "label": "Premium adjustment",
+      "value": "GNPI statement within 90 days of expiry; adjustment premium within 30 days of agreement",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "Premium to be adjusted within 90 days of expiry.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "premium.brokerage",
+      "category": "Premium",
+      "label": "Brokerage",
+      "value": "10% of gross premium (incl. deposit, adjustment and reinstatement premiums)",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 11,
+          "quote": "10.00% of gross premium",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "tax.fet",
+      "category": "Currency & tax",
+      "label": "US Federal Excise Tax",
+      "value": {
+        "rate_pct": 1,
+        "applies_to": [
+          "Pelagic Re Ltd",
+          "Castellan Reinsurance Ltd",
+          "Kestrel Re Asia Pte Ltd",
+          "Saffron Global Re (IFSC Branch)"
+        ]
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 10,
+          "quote": "US Federal Excise Tax at 1% of premium is applicable to the shares of",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "currency.rate_of_exchange",
+      "category": "Currency & tax",
+      "label": "Rate of exchange provisions",
+      "value": "Non-USD premiums/losses converted at Reinsured's book rates on date booked/paid; LAE at date paid; retention test in USD",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 18,
+          "quote": "converted into USD at the rates of exchange used by the Reinsured in its books of account",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "late_payment_interest",
+      "category": "Currency & tax",
+      "label": "Late payment interest",
+      "value": "3-month USD SOFR + 2% p.a. after 30 days (not on bona fide disputes)",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 23,
+          "quote": "Secured Overnight Financing Rate (SOFR) plus 2% per annum",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "claims.notice",
+      "category": "Claims",
+      "label": "Notice of loss",
+      "value": "Within 30 days of loss estimated to hit the programme or reaching 50% of Layer 1 retention; always notify GoM NW, fatality, TL > USD 25m insured value, blowout",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "or which reaches 50% of the Retention of Layer 1",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "claims.settlement_days",
+      "category": "Claims",
+      "label": "Loss settlement period",
+      "value": "30 days after acceptable proof of loss",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "Loss settlements shall be payable by the Reinsurers within 30 days",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "claims.cooperation_threshold",
+      "category": "Claims",
+      "label": "Claims control threshold",
+      "value": 10000000,
+      "effective": null,
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "is estimated to exceed USD 10,000,000, the Reinsured shall consult",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "claims.agreement_parties",
+      "category": "Claims",
+      "label": "Claims agreement parties",
+      "value": {
+        "layers_1_2": "Syndicate 7314 alone if ULN <= USD 10m, else 7314 + Northgate jointly",
+        "layers_3_4": "Northgate + Syndicate 5188 jointly"
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 10,
+          "quote": "Layers 3 and 4: Northgate Reinsurance AG and Lloyd's Syndicate 5188 (CRV) jointly.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "claims.cash_loss",
+      "category": "Claims",
+      "label": "Cash loss limit (100%)",
+      "value": {
+        "value": 5000000,
+        "original_value": 2500000,
+        "payable_within_days": 14
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 29,
+          "quote": "the amount of USD 2,500,000 (100%) is deleted and replaced by USD 5,000,000",
+          "source": "text layer"
+        },
+        {
+          "page": 19,
+          "quote": "in excess of USD 2,500,000 (100%)",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": "Risk Details and Art. 19 say USD 2.5m; Endorsement No. 1 amends both to USD 5m.",
+      "notes": null
+    },
+    {
+      "field_id": "claims.bordereaux",
+      "category": "Claims",
+      "label": "Loss bordereaux",
+      "value": "Quarterly, within 45 days, losses > USD 2.5m (100%)",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 4,
+          "quote": "within 45 days of each calendar quarter end",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "clause.special_termination",
+      "category": "Other clauses",
+      "label": "Special termination triggers",
+      "value": [
+        "Rating below A- (S&P) or A- (AM Best) or withdrawn",
+        "Surplus reduced > 25%",
+        "Insolvency/liquidation/scheme",
+        "Ceased underwriting / merger / acquisition",
+        "War between domiciles"
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "financial strength rating is downgraded below A- by Standard & Poor's or A- by A.M. Best",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": "7 days' notice; run-off basis default, cut-off at Reinsured's option."
+    },
+    {
+      "field_id": "clause.commutation",
+      "category": "Other clauses",
+      "label": "Commutation",
+      "value": "Either party may request after 60 months from expiry; independent actuary if no agreement",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "At any time after 60 months from the expiry of this Contract",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "clause.offset",
+      "category": "Other clauses",
+      "label": "Offset",
+      "value": "Mutual offset permitted",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 20,
+          "quote": "shall have the right to offset any balance",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "clause.extended_expiration",
+      "category": "Other clauses",
+      "label": "Extended expiration",
+      "value": "Applies to hours-clause events in progress at expiry",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 19,
+          "quote": "the Reinsurers shall be liable as if the entire Loss Occurrence had occurred during the period of this Contract",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "clause.funding_of_reserves",
+      "category": "Other clauses",
+      "label": "Funding of reserves (unauthorised reinsurers)",
+      "value": "Clean irrevocable LoC for share of outstanding reserves (incl. IBNR and LAE) and UPR; US entity only",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 23,
+          "quote": "clean, irrevocable and unconditional letter of credit",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "clause.sanctions",
+      "category": "Other clauses",
+      "label": "Sanctions",
+      "value": "LMA3100",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 21,
+          "quote": "Sanction Limitation and Exclusion Clause (LMA3100)",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "participation.reinsurer_count",
+      "category": "Treaty participation",
+      "label": "Number of reinsurers",
+      "value": {
+        "distinct_at_inception": 12,
+        "distinct_from_2026_08_15": 12,
+        "distinct_ever": 13,
+        "lloyds_syndicates": 3,
+        "per_layer_at_inception": {
+          "layer_1": 8,
+          "layer_2": 9,
+          "layer_3": 9,
+          "layer_4": 8
+        },
+        "per_layer_from_2026_08_15": {
+          "layer_1": 8,
+          "layer_2": 9,
+          "layer_3": 9,
+          "layer_4": 8
+        }
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 7,
+          "quote": "Total written lines Layer 1: 125.00% of order.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": "Castellan replaced by Harrow Bay (scanned Endorsement No. 3); Northgate's L3 line rises to 25%.",
+      "notes": null
+    },
+    {
+      "field_id": "participation.signed_lines",
+      "category": "Treaty participation",
+      "label": "Signed lines by layer",
+      "value": {
+        "layer_1": {
+          "written_total_pct": 125.0,
+          "lines_at_inception": [
+            {
+              "reinsurer": "Lloyd's Syndicate 7314 (ANC) - Anchorage Marine Syndicate",
+              "written_pct_of_order": 25.0,
+              "signed_pct_of_order": 20.0,
+              "share_of_100_pct": 19.0
+            },
+            {
+              "reinsurer": "Northgate Reinsurance AG, Zurich, Switzerland",
+              "written_pct_of_order": 20.0,
+              "signed_pct_of_order": 16.0,
+              "share_of_100_pct": 15.2
+            },
+            {
+              "reinsurer": "Lloyd's Syndicate 6602 (BWR) - Brightwater Specialty Syndicate",
+              "written_pct_of_order": 18.75,
+              "signed_pct_of_order": 15.0,
+              "share_of_100_pct": 14.25
+            },
+            {
+              "reinsurer": "Pelagic Re Ltd, Hamilton, Bermuda",
+              "written_pct_of_order": 15.0,
+              "signed_pct_of_order": 12.0,
+              "share_of_100_pct": 11.4
+            },
+            {
+              "reinsurer": "Castellan Reinsurance Ltd, Hamilton, Bermuda",
+              "written_pct_of_order": 12.5,
+              "signed_pct_of_order": 10.0,
+              "share_of_100_pct": 9.5
+            },
+            {
+              "reinsurer": "Ostara Ruckversicherungs-AG, Cologne, Germany",
+              "written_pct_of_order": 12.5,
+              "signed_pct_of_order": 10.0,
+              "share_of_100_pct": 9.5
+            },
+            {
+              "reinsurer": "Tidewater Mutual Reinsurance Company, Hartford, Connecticut, USA",
+              "written_pct_of_order": 11.25,
+              "signed_pct_of_order": 9.0,
+              "share_of_100_pct": 8.55
+            },
+            {
+              "reinsurer": "Fjordline Re ASA, Oslo, Norway",
+              "written_pct_of_order": 10.0,
+              "signed_pct_of_order": 8.0,
+              "share_of_100_pct": 7.6
+            }
+          ],
+          "signed_lines_from_2026_08_15": {
+            "Lloyd's Syndicate 7314 (ANC) - Anchorage Marine Syndicate": 20.0,
+            "Northgate Reinsurance AG, Zurich, Switzerland": 16.0,
+            "Lloyd's Syndicate 6602 (BWR) - Brightwater Specialty Syndicate": 15.0,
+            "Pelagic Re Ltd, Hamilton, Bermuda": 12.0,
+            "Ostara Ruckversicherungs-AG, Cologne, Germany": 10.0,
+            "Tidewater Mutual Reinsurance Company, Hartford, Connecticut, USA": 9.0,
+            "Fjordline Re ASA, Oslo, Norway": 8.0,
+            "Harrow Bay Reinsurance Ltd, Dublin, Ireland": 10.0
+          }
+        },
+        "layer_2": {
+          "written_total_pct": 110.0,
+          "lines_at_inception": [
+            {
+              "reinsurer": "Lloyd's Syndicate 7314 (ANC) - Anchorage Marine Syndicate",
+              "written_pct_of_order": 22.0,
+              "signed_pct_of_order": 20.0,
+              "share_of_100_pct": 19.0
+            },
+            {
+              "reinsurer": "Northgate Reinsurance AG, Zurich, Switzerland",
+              "written_pct_of_order": 16.5,
+              "signed_pct_of_order": 15.0,
+              "share_of_100_pct": 14.25
+            },
+            {
+              "reinsurer": "Lloyd's Syndicate 6602 (BWR) - Brightwater Specialty Syndicate",
+              "written_pct_of_order": 13.75,
+              "signed_pct_of_order": 12.5,
+              "share_of_100_pct": 11.875
+            },
+            {
+              "reinsurer": "Haldane Re SE, Luxembourg",
+              "written_pct_of_order": 11.0,
+              "signed_pct_of_order": 10.0,
+              "share_of_100_pct": 9.5
+            },
+            {
+              "reinsurer": "Castellan Reinsurance Ltd, Hamilton, Bermuda",
+              "written_pct_of_order": 11.0,
+              "signed_pct_of_order": 10.0,
+              "share_of_100_pct": 9.5
+            },
+            {
+              "reinsurer": "Pelagic Re Ltd, Hamilton, Bermuda",
+              "written_pct_of_order": 11.0,
+              "signed_pct_of_order": 10.0,
+              "share_of_100_pct": 9.5
+            },
+            {
+              "reinsurer": "Fjordline Re ASA, Oslo, Norway",
+              "written_pct_of_order": 11.0,
+              "signed_pct_of_order": 10.0,
+              "share_of_100_pct": 9.5
+            },
+            {
+              "reinsurer": "Kestrel Re Asia Pte Ltd, Singapore",
+              "written_pct_of_order": 8.25,
+              "signed_pct_of_order": 7.5,
+              "share_of_100_pct": 7.125
+            },
+            {
+              "reinsurer": "Saffron Global Re Limited - IFSC Branch, GIFT City, Gujarat, India",
+              "written_pct_of_order": 5.5,
+              "signed_pct_of_order": 5.0,
+              "share_of_100_pct": 4.75
+            }
+          ],
+          "signed_lines_from_2026_08_15": {
+            "Lloyd's Syndicate 7314 (ANC) - Anchorage Marine Syndicate": 20.0,
+            "Northgate Reinsurance AG, Zurich, Switzerland": 15.0,
+            "Lloyd's Syndicate 6602 (BWR) - Brightwater Specialty Syndicate": 12.5,
+            "Haldane Re SE, Luxembourg": 10.0,
+            "Pelagic Re Ltd, Hamilton, Bermuda": 10.0,
+            "Fjordline Re ASA, Oslo, Norway": 10.0,
+            "Kestrel Re Asia Pte Ltd, Singapore": 7.5,
+            "Saffron Global Re Limited - IFSC Branch, GIFT City, Gujarat, India": 5.0,
+            "Harrow Bay Reinsurance Ltd, Dublin, Ireland": 10.0
+          }
+        },
+        "layer_3": {
+          "written_total_pct": 100.0,
+          "lines_at_inception": [
+            {
+              "reinsurer": "Northgate Reinsurance AG, Zurich, Switzerland",
+              "written_pct_of_order": 20.0,
+              "signed_pct_of_order": 20.0,
+              "share_of_100_pct": 19.0
+            },
+            {
+              "reinsurer": "Lloyd's Syndicate 5188 (CRV) - Corvane Marine Syndicate",
+              "written_pct_of_order": 15.0,
+              "signed_pct_of_order": 15.0,
+              "share_of_100_pct": 14.25
+            },
+            {
+              "reinsurer": "Haldane Re SE, Luxembourg",
+              "written_pct_of_order": 12.5,
+              "signed_pct_of_order": 12.5,
+              "share_of_100_pct": 11.875
+            },
+            {
+              "reinsurer": "Castellan Reinsurance Ltd, Hamilton, Bermuda",
+              "written_pct_of_order": 12.5,
+              "signed_pct_of_order": 12.5,
+              "share_of_100_pct": 11.875
+            },
+            {
+              "reinsurer": "Ostara Ruckversicherungs-AG, Cologne, Germany",
+              "written_pct_of_order": 10.0,
+              "signed_pct_of_order": 10.0,
+              "share_of_100_pct": 9.5
+            },
+            {
+              "reinsurer": "Tidewater Mutual Reinsurance Company, Hartford, Connecticut, USA",
+              "written_pct_of_order": 10.0,
+              "signed_pct_of_order": 10.0,
+              "share_of_100_pct": 9.5
+            },
+            {
+              "reinsurer": "Kestrel Re Asia Pte Ltd, Singapore",
+              "written_pct_of_order": 7.5,
+              "signed_pct_of_order": 7.5,
+              "share_of_100_pct": 7.125
+            },
+            {
+              "reinsurer": "Lloyd's Syndicate 7314 (ANC) - Anchorage Marine Syndicate",
+              "written_pct_of_order": 7.5,
+              "signed_pct_of_order": 7.5,
+              "share_of_100_pct": 7.125
+            },
+            {
+              "reinsurer": "Saffron Global Re Limited - IFSC Branch, GIFT City, Gujarat, India",
+              "written_pct_of_order": 5.0,
+              "signed_pct_of_order": 5.0,
+              "share_of_100_pct": 4.75
+            }
+          ],
+          "signed_lines_from_2026_08_15": {
+            "Northgate Reinsurance AG, Zurich, Switzerland": 25.0,
+            "Lloyd's Syndicate 5188 (CRV) - Corvane Marine Syndicate": 15.0,
+            "Haldane Re SE, Luxembourg": 12.5,
+            "Ostara Ruckversicherungs-AG, Cologne, Germany": 10.0,
+            "Tidewater Mutual Reinsurance Company, Hartford, Connecticut, USA": 10.0,
+            "Kestrel Re Asia Pte Ltd, Singapore": 7.5,
+            "Lloyd's Syndicate 7314 (ANC) - Anchorage Marine Syndicate": 7.5,
+            "Saffron Global Re Limited - IFSC Branch, GIFT City, Gujarat, India": 5.0,
+            "Harrow Bay Reinsurance Ltd, Dublin, Ireland": 7.5
+          }
+        },
+        "layer_4": {
+          "written_total_pct": 104.0,
+          "lines_at_inception": [
+            {
+              "reinsurer": "Northgate Reinsurance AG, Zurich, Switzerland",
+              "written_pct_of_order": 22.5,
+              "signed_pct_of_order": 21.6347,
+              "share_of_100_pct": 20.552965
+            },
+            {
+              "reinsurer": "Lloyd's Syndicate 5188 (CRV) - Corvane Marine Syndicate",
+              "written_pct_of_order": 17.5,
+              "signed_pct_of_order": 16.8269,
+              "share_of_100_pct": 15.985555
+            },
+            {
+              "reinsurer": "Haldane Re SE, Luxembourg",
+              "written_pct_of_order": 15.0,
+              "signed_pct_of_order": 14.4231,
+              "share_of_100_pct": 13.701945
+            },
+            {
+              "reinsurer": "Pelagic Re Ltd, Hamilton, Bermuda",
+              "written_pct_of_order": 12.5,
+              "signed_pct_of_order": 12.0192,
+              "share_of_100_pct": 11.41824
+            },
+            {
+              "reinsurer": "Ostara Ruckversicherungs-AG, Cologne, Germany",
+              "written_pct_of_order": 10.0,
+              "signed_pct_of_order": 9.6154,
+              "share_of_100_pct": 9.13463
+            },
+            {
+              "reinsurer": "Lloyd's Syndicate 6602 (BWR) - Brightwater Specialty Syndicate",
+              "written_pct_of_order": 10.0,
+              "signed_pct_of_order": 9.6154,
+              "share_of_100_pct": 9.13463
+            },
+            {
+              "reinsurer": "Kestrel Re Asia Pte Ltd, Singapore",
+              "written_pct_of_order": 9.0,
+              "signed_pct_of_order": 8.6538,
+              "share_of_100_pct": 8.22111
+            },
+            {
+              "reinsurer": "Saffron Global Re Limited - IFSC Branch, GIFT City, Gujarat, India",
+              "written_pct_of_order": 7.5,
+              "signed_pct_of_order": 7.2115,
+              "share_of_100_pct": 6.850925
+            }
+          ],
+          "signed_lines_from_2026_08_15": {
+            "Northgate Reinsurance AG, Zurich, Switzerland": 21.6347,
+            "Lloyd's Syndicate 5188 (CRV) - Corvane Marine Syndicate": 16.8269,
+            "Haldane Re SE, Luxembourg": 14.4231,
+            "Pelagic Re Ltd, Hamilton, Bermuda": 12.0192,
+            "Ostara Ruckversicherungs-AG, Cologne, Germany": 9.6154,
+            "Lloyd's Syndicate 6602 (BWR) - Brightwater Specialty Syndicate": 9.6154,
+            "Kestrel Re Asia Pte Ltd, Singapore": 8.6538,
+            "Saffron Global Re Limited - IFSC Branch, GIFT City, Gujarat, India": 7.2115
+          }
+        }
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 26,
+          "quote": "signed down by a factor of",
+          "source": "text layer"
+        },
+        {
+          "page": 31,
+          "quote": "increasing its signed line from",
+          "source": "scanned page (OCR required)"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": "Stamps show WRITTEN lines (L1 125%, L2 110%, L4 104%); signed lines only in Schedule B. L4 signed lines are 4dp with rounding on the leader.",
+      "notes": null
+    },
+    {
+      "field_id": "participation.slip_leaders",
+      "category": "Treaty participation",
+      "label": "Slip leaders",
+      "value": {
+        "layers_1_2": "Lloyd's Syndicate 7314 (ANC)",
+        "layers_3_4": "Northgate Reinsurance AG"
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 10,
+          "quote": "Layers 3 and 4: Northgate Reinsurance AG.",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "participation.security_change",
+      "category": "Treaty participation",
+      "label": "Mid-term security change",
+      "value": {
+        "departing": "Castellan Reinsurance Ltd",
+        "reason": "AM Best downgrade A- to B++ on 2026-08-04",
+        "effective": "2026-08-15 00:01 LST",
+        "basis": "run-off",
+        "replacement": "Harrow Bay Reinsurance Ltd (L1 10%, L2 10%, L3 7.5%) + Northgate L3 +5%",
+        "premium_split": "226/365 Castellan; 139/365 replacements"
+      },
+      "effective": null,
+      "evidence": [
+        {
+          "page": 31,
+          "quote": "Special Termination of Castellan Reinsurance Ltd",
+          "source": "scanned page (OCR required)"
+        }
+      ],
+      "difficulty": "hard",
+      "trap": "Scanned pages - no text layer; OCR required.",
+      "notes": null
+    },
+    {
+      "field_id": "endorsements.list",
+      "category": "Endorsements",
+      "label": "Endorsements",
+      "value": [
+        {
+          "no": 1,
+          "effective": "2026-01-01 (inception)",
+          "agreed": "2026-01-14",
+          "change": "NW hours 72->96; cash loss 2.5m->5m"
+        },
+        {
+          "no": 2,
+          "effective": "2026-06-01 00:01 LST",
+          "agreed": "2026-05-22",
+          "change": "Layer 1 restructure 12.5m xs 12.5m, agg 37.5m, premium"
+        },
+        {
+          "no": 3,
+          "effective": "2026-08-15 00:01 LST",
+          "agreed": "2026-08-20",
+          "change": "Castellan special termination; Harrow Bay / Northgate replacement (scanned)"
+        }
+      ],
+      "effective": null,
+      "evidence": [
+        {
+          "page": 29,
+          "quote": "ENDORSEMENT No. 1",
+          "source": "text layer"
+        },
+        {
+          "page": 30,
+          "quote": "ENDORSEMENT No. 2",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "easy",
+      "trap": null,
+      "notes": null
+    },
+    {
+      "field_id": "precedence",
+      "category": "Legal",
+      "label": "Order of precedence",
+      "value": "Endorsements (as stated) > Risk Details > Wording",
+      "effective": null,
+      "evidence": [
+        {
+          "page": 22,
+          "quote": "Endorsements agreed after inception shall prevail over both the Risk Details",
+          "source": "text layer"
+        }
+      ],
+      "difficulty": "medium",
+      "trap": null,
+      "notes": null
+    }
+  ],
+  "distractors": [
+    {
+      "text": "Expiring 2025 Layer 1 USD 12,500,000 xs USD 10,000,000 (Information section)",
+      "why": "Prior-year structure, not 2026 terms"
+    },
+    {
+      "text": "Modelled GoM NW 1-in-100 USD 142,000,000",
+      "why": "Exposure information, not a limit"
+    },
+    {
+      "text": "Pelican Ridge line USD 73,500,000",
+      "why": "Original risk exposure, not a limit"
+    },
+    {
+      "text": "Written lines on stamps (e.g. Syndicate 7314 25.00% on Layer 1)",
+      "why": "Signed lines differ (20.0000%)"
+    },
+    {
+      "text": "Schedule A / Schedule B 'as at inception'",
+      "why": "Not updated for Endorsements 2 and 3"
+    },
+    {
+      "text": "Wording Art. 9 Named Windstorm 72 hours / Art. 19 Cash Loss USD 2,500,000",
+      "why": "Amended by Endorsement No. 1"
+    },
+    {
+      "text": "Wording Art. 8.2 'pro rata as to the unexpired period'",
+      "why": "Risk Details prevail (Art. 38.2)"
+    },
+    {
+      "text": "Loss history table 'Recovered from programme'",
+      "why": "Historical, prior programmes"
+    }
+  ],
+  "loss_scenarios": [
+    {
+      "id": "S1",
+      "name": "MV Nordic Tern collision and total loss, North Sea",
+      "loss_occurrence_date": "2026-03-03",
+      "facts": [
+        "Hull & Machinery total loss: agreed value GBP 21,000,000 (Reinsured 100% line), paid 15 April 2026 at the Reinsured's book rate of 1.2700 USD/GBP",
+        "Collision liability (4/4ths running down clause) paid: USD 4,200,000",
+        "External loss adjustment expenses (average adjusters, lawyers): USD 350,000",
+        "Reinsured's internal claims staff time allocated: USD 120,000"
+      ],
+      "uln_build_up": [
+        {
+          "item": "H&M total loss GBP 21,000,000 x 1.2700",
+          "usd": 26670000.0
+        },
+        {
+          "item": "Collision liability",
+          "usd": 4200000.0
+        },
+        {
+          "item": "External LAE (included within ULN, Art. 10.2)",
+          "usd": 350000.0
+        },
+        {
+          "item": "Internal staff costs - EXCLUDED (Art. 10.1)",
+          "usd": 0.0
+        }
+      ],
+      "uln_100": 31220000.0,
+      "layers": [
+        {
+          "layer": 1,
+          "terms_applied": "USD 15,000,000 xs USD 10,000,000",
+          "recoverable_100": 10000000.0,
+          "recoverable_order_95": 9500000.0,
+          "amount_reinstated_100": 10000000.0,
+          "reinstatement_premium_100": 5180000.0,
+          "reinstatement_premium_due_95": 4921000.0,
+          "notes": [
+            "AAD absorbs USD 5,000,000"
+          ],
+          "recoverable_by_reinsurer": {
+            "Lloyd's Syndicate 7314 (ANC) - Anchorage Marine Syndicate": 1900000.0,
+            "Northgate Reinsurance AG, Zurich, Switzerland": 1520000.0,
+            "Lloyd's Syndicate 6602 (BWR) - Brightwater Specialty Syndicate": 1425000.0,
+            "Pelagic Re Ltd, Hamilton, Bermuda": 1140000.0,
+            "Castellan Reinsurance Ltd, Hamilton, Bermuda": 950000.0,
+            "Ostara Ruckversicherungs-AG, Cologne, Germany": 950000.0,
+            "Tidewater Mutual Reinsurance Company, Hartford, Connecticut, USA": 855000.0,
+            "Fjordline Re ASA, Oslo, Norway": 760000.0
+          }
+        },
+        {
+          "layer": 2,
+          "terms_applied": "USD 25,000,000 xs USD 25,000,000",
+          "recoverable_100": 6220000.0,
+          "recoverable_order_95": 5909000.0,
+          "amount_reinstated_100": 6220000.0,
+          "reinstatement_premium_100": 1097208.0,
+          "reinstatement_premium_due_95": 1042347.6,
+          "notes": [],
+          "recoverable_by_reinsurer": {
+            "Lloyd's Syndicate 7314 (ANC) - Anchorage Marine Syndicate": 1181800.0,
+            "Northgate Reinsurance AG, Zurich, Switzerland": 886350.0,
+            "Lloyd's Syndicate 6602 (BWR) - Brightwater Specialty Syndicate": 738625.0,
+            "Haldane Re SE, Luxembourg": 590900.0,
+            "Castellan Reinsurance Ltd, Hamilton, Bermuda": 590900.0,
+            "Pelagic Re Ltd, Hamilton, Bermuda": 590900.0,
+            "Fjordline Re ASA, Oslo, Norway": 590900.0,
+            "Kestrel Re Asia Pte Ltd, Singapore": 443175.0,
+            "Saffron Global Re Limited - IFSC Branch, GIFT City, Gujarat, India": 295450.0
+          }
+        },
+        {
+          "layer": 3,
+          "terms_applied": "USD 50,000,000 xs USD 50,000,000",
+          "recoverable_100": 0.0,
+          "recoverable_order_95": 0.0,
+          "amount_reinstated_100": 0.0,
+          "reinstatement_premium_100": 0.0,
+          "reinstatement_premium_due_95": 0.0,
+          "notes": [],
+          "recoverable_by_reinsurer": {}
+        },
+        {
+          "layer": 4,
+          "terms_applied": "USD 75,000,000 xs USD 100,000,000",
+          "recoverable_100": 0.0,
+          "recoverable_order_95": 0.0,
+          "amount_reinstated_100": 0.0,
+          "reinstatement_premium_100": 0.0,
+          "reinstatement_premium_due_95": 0.0,
+          "notes": [],
+          "recoverable_by_reinsurer": {}
+        }
+      ],
+      "notes": [
+        "Loss Occurrence commenced before 1 June 2026: Layer 1 at USD 15m xs USD 10m (pre-Endorsement No. 2).",
+        "Castellan Reinsurance Ltd participates (before 15 Aug 2026).",
+        "Mandatory notification: total loss of vessel with insured value > USD 25m (Art. 17.1).",
+        "Claims Agreement Parties: ULN > USD 10m, so Syndicate 7314 and Northgate jointly.",
+        "Cash loss applies: claim exceeds USD 5,000,000 (Endorsement No. 1), payable within 14 days."
+      ],
+      "total_recoverable_100": 16220000.0,
+      "total_recoverable_order_95": 15409000.0,
+      "reinstatement_premium_due_95": 5963347.6,
+      "net_recovery_95": 9445652.4
+    },
+    {
+      "id": "S2",
+      "name": "Hurricane Delphine, Gulf of Mexico",
+      "loss_occurrence_date": "2026-09-14",
+      "facts": [
+        "First recorded individual loss 14 Sep 2026 06:00 CDT; last individual loss 17 Sep 2026 14:00 CDT (80 hours)",
+        "Upstream Energy gross loss to Reinsured's line before quota share: USD 92,000,000 (30% QS-UE-2026 inures)",
+        "Hull & Machinery (supply vessels, drillship): USD 18,000,000",
+        "Cargo: one risk USD 6,000,000 (RXL-CS-2026 7.5m xs 2.5m inures -> recovers USD 3,500,000); other cargo risks USD 3,000,000 in total, each below USD 2,500,000",
+        "External LAE: USD 1,600,000",
+        "Gulf of Mexico ILW (ILW-GOM-2026) paid the Reinsured USD 10,000,000 - disregarded"
+      ],
+      "uln_build_up": [
+        {
+          "item": "Upstream Energy 92,000,000 less 30% inuring QS",
+          "usd": 64400000.0
+        },
+        {
+          "item": "Hull & Machinery",
+          "usd": 18000000.0
+        },
+        {
+          "item": "Cargo 9,000,000 less RXL recovery 3,500,000",
+          "usd": 5500000.0
+        },
+        {
+          "item": "External LAE",
+          "usd": 1600000.0
+        },
+        {
+          "item": "ILW recovery - DISREGARDED, not deducted (Schedule C)",
+          "usd": 0.0
+        }
+      ],
+      "uln_100": 89500000.0,
+      "layers": [
+        {
+          "layer": 1,
+          "terms_applied": "USD 12,500,000 xs USD 12,500,000",
+          "recoverable_100": 12500000.0,
+          "recoverable_order_95": 11875000.0,
+          "amount_reinstated_100": 12500000.0,
+          "reinstatement_premium_100": 7206500.0,
+          "reinstatement_premium_due_95": 6846175.0,
+          "notes": [],
+          "recoverable_by_reinsurer": {
+            "Lloyd's Syndicate 7314 (ANC) - Anchorage Marine Syndicate": 2375000.0,
+            "Northgate Reinsurance AG, Zurich, Switzerland": 1900000.0,
+            "Lloyd's Syndicate 6602 (BWR) - Brightwater Specialty Syndicate": 1781250.0,
+            "Pelagic Re Ltd, Hamilton, Bermuda": 1425000.0,
+            "Ostara Ruckversicherungs-AG, Cologne, Germany": 1187500.0,
+            "Tidewater Mutual Reinsurance Company, Hartford, Connecticut, USA": 1068750.0,
+            "Fjordline Re ASA, Oslo, Norway": 950000.0,
+            "Harrow Bay Reinsurance Ltd, Dublin, Ireland": 1187500.0
+          }
+        },
+        {
+          "layer": 2,
+          "terms_applied": "USD 25,000,000 xs USD 25,000,000",
+          "recoverable_100": 25000000.0,
+          "recoverable_order_95": 23750000.0,
+          "amount_reinstated_100": 18780000.0,
+          "reinstatement_premium_100": 3312792.0,
+          "reinstatement_premium_due_95": 3147152.4,
+          "notes": [],
+          "recoverable_by_reinsurer": {
+            "Lloyd's Syndicate 7314 (ANC) - Anchorage Marine Syndicate": 4750000.0,
+            "Northgate Reinsurance AG, Zurich, Switzerland": 3562500.0,
+            "Lloyd's Syndicate 6602 (BWR) - Brightwater Specialty Syndicate": 2968750.0,
+            "Haldane Re SE, Luxembourg": 2375000.0,
+            "Pelagic Re Ltd, Hamilton, Bermuda": 2375000.0,
+            "Fjordline Re ASA, Oslo, Norway": 2375000.0,
+            "Kestrel Re Asia Pte Ltd, Singapore": 1781250.0,
+            "Saffron Global Re Limited - IFSC Branch, GIFT City, Gujarat, India": 1187500.0,
+            "Harrow Bay Reinsurance Ltd, Dublin, Ireland": 2375000.0
+          }
+        },
+        {
+          "layer": 3,
+          "terms_applied": "USD 50,000,000 xs USD 50,000,000",
+          "recoverable_100": 39500000.0,
+          "recoverable_order_95": 37525000.0,
+          "amount_reinstated_100": 0.0,
+          "reinstatement_premium_100": 0.0,
+          "reinstatement_premium_due_95": 0.0,
+          "notes": [
+            "GoM Named Windstorm - no reinstatement (Risk Details LIMIT)"
+          ],
+          "recoverable_by_reinsurer": {
+            "Northgate Reinsurance AG, Zurich, Switzerland": 9381250.0,
+            "Lloyd's Syndicate 5188 (CRV) - Corvane Marine Syndicate": 5628750.0,
+            "Haldane Re SE, Luxembourg": 4690625.0,
+            "Ostara Ruckversicherungs-AG, Cologne, Germany": 3752500.0,
+            "Tidewater Mutual Reinsurance Company, Hartford, Connecticut, USA": 3752500.0,
+            "Kestrel Re Asia Pte Ltd, Singapore": 2814375.0,
+            "Lloyd's Syndicate 7314 (ANC) - Anchorage Marine Syndicate": 2814375.0,
+            "Saffron Global Re Limited - IFSC Branch, GIFT City, Gujarat, India": 1876250.0,
+            "Harrow Bay Reinsurance Ltd, Dublin, Ireland": 2814375.0
+          }
+        },
+        {
+          "layer": 4,
+          "terms_applied": "USD 75,000,000 xs USD 100,000,000",
+          "recoverable_100": 0.0,
+          "recoverable_order_95": 0.0,
+          "amount_reinstated_100": 0.0,
+          "reinstatement_premium_100": 0.0,
+          "reinstatement_premium_due_95": 0.0,
+          "notes": [],
+          "recoverable_by_reinsurer": {}
+        }
+      ],
+      "notes": [
+        "80-hour event is ONE Loss Occurrence under the 96-hour Named Windstorm clause (Endorsement No. 1); under the unamended 72-hour wording it would split into two Loss Occurrences, each with its own retention.",
+        "Layer 1 at USD 12.5m xs USD 12.5m (Endorsement No. 2); AAD already exhausted by S1.",
+        "Layer 2 reinstatement limited to remaining USD 18,780,000 (USD 6,220,000 already reinstated after S1).",
+        "Security after 15 Aug 2026: Harrow Bay replaces Castellan; Northgate 25% on Layer 3.",
+        "Layer 3 GoM Named Windstorm aggregate remaining after S2: USD 10,500,000."
+      ],
+      "total_recoverable_100": 77000000.0,
+      "total_recoverable_order_95": 73150000.0,
+      "reinstatement_premium_due_95": 9993327.4,
+      "net_recovery_95": 63156672.6
+    },
+    {
+      "id": "S3",
+      "name": "Ransomware attack on Rotterdam terminal operator - reefer cargo spoilage",
+      "loss_occurrence_date": "2026-10-20",
+      "facts": [
+        "Ransomware deployed against terminal operator's systems disabled reefer monitoring; cargo spoilage across 40 Original Policies",
+        "Original cargo policies contained a cyber write-back",
+        "ULN as presented: USD 14,000,000"
+      ],
+      "uln_build_up": [
+        {
+          "item": "Cargo spoilage (presented)",
+          "usd": 14000000.0
+        }
+      ],
+      "uln_100": 14000000.0,
+      "layers": [],
+      "notes": [
+        "Exclusion 5.4 (CL380) applies irrespective of original write-back - recovery nil",
+        "Naive calculation ignoring the exclusion would give Layer 1 USD 1,500,000 (100%) - this is a false recovery."
+      ],
+      "total_recoverable_100": 0.0,
+      "total_recoverable_order_95": 0.0,
+      "reinstatement_premium_due_95": 0.0,
+      "net_recovery_95": 0.0
+    }
+  ]
+}

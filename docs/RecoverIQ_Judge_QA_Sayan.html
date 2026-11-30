@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RecoverIQ — Judge Q&A Defense Sheet (Sayan Ghosh Edition)</title>
+<style>
+  :root {
+    --bg: #0F172A;
+    --card: #1E293B;
+    --border: #334155;
+    --accent: #EA580C;
+    --accent-light: #FB923C;
+    --text: #F8FAFC;
+    --text-muted: #94A3B8;
+    --highlight: #38BDF8;
+    --green: #4ADE80;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 32px 20px; display: flex; flex-direction: column; align-items: center; }
+  .container { max-width: 920px; width: 100%; }
+  
+  .header { text-align: center; margin-bottom: 30px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+  .badge { display: inline-block; background: var(--accent); color: #FFF; font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 10px; }
+  h1 { font-size: 26px; font-weight: 800; color: #FFF; margin-bottom: 6px; }
+  .sub { font-size: 14px; color: var(--text-muted); }
+
+  .qa-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); border-left: 4px solid var(--accent); }
+  .qa-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .q-num { font-size: 12px; font-weight: 800; color: var(--accent-light); text-transform: uppercase; letter-spacing: 0.5px; }
+  .judge-mind { font-size: 11px; color: var(--highlight); background: rgba(56, 189, 248, 0.1); padding: 2px 8px; border-radius: 4px; font-style: italic; }
+  
+  .question { font-size: 15px; font-weight: 700; color: #FFF; margin-bottom: 10px; line-height: 1.4; }
+  .answer-box { background: rgba(74, 222, 128, 0.08); border: 1px solid rgba(74, 222, 128, 0.3); border-radius: 6px; padding: 10px 14px; }
+  .answer-label { font-size: 10px; font-weight: 800; color: var(--green); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+  .answer { font-size: 14px; font-weight: 600; color: #F0FDF4; line-height: 1.45; }
+
+  .footer-tip { background: rgba(56, 189, 248, 0.08); border: 1px solid var(--highlight); border-radius: 8px; padding: 16px; margin-top: 24px; font-size: 12.5px; line-height: 1.5; color: #BAE6FD; }
+  .footer-tip b { color: #FFF; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="badge">Judge Defense Sheet</div>
+    <h1>Top 10 Questions Sayan Ghosh Will Ask</h1>
+    <div class="sub">Tailored to Sayan's exact persona, technical worries, and feedback from the architecture review.</div>
+  </div>
+
+  <!-- Q1 -->
+  <div class="qa-card">
+    <div class="qa-header">
+      <span class="q-num">Question 01 · Treaty Limits & Exhaustion</span>
+      <span class="judge-mind">Sayan's worry: Over-claiming on exhausted layers</span>
+    </div>
+    <div class="question">"How does the system know a treaty's remaining capacity isn't already exhausted before declaring a recovery?"</div>
+    <div class="answer-box">
+      <div class="answer-label">Your Direct Single-Line Answer:</div>
+      <div class="answer">"We track historical loss runs in our dataset to monitor cumulative claims against treaty limits and cap recoverable dollars to the remaining treaty capacity."</div>
+    </div>
+  </div>
+
+  <!-- Q2 -->
+  <div class="qa-card">
+    <div class="qa-header">
+      <span class="q-num">Question 02 · Broker Bordereaux (BDX)</span>
+      <span class="judge-mind">Sayan's worry: Real-world market realism</span>
+    </div>
+    <div class="question">"Why did you add broker bordereaux instead of just reconciling insurer claims directly with the reinsurer?"</div>
+    <div class="answer-box">
+      <div class="answer-label">Your Direct Single-Line Answer:</div>
+      <div class="answer">"Because commercial reinsurance cash flows through intermediaries like Aon and Guy Carpenter, so 3-way reconciliation against broker statements catches short-payments that 2-way checks miss."</div>
+    </div>
+  </div>
+
+  <!-- Q3 -->
+  <div class="qa-card">
+    <div class="qa-header">
+      <span class="q-num">Question 03 · AI Math Hallucination Risk</span>
+      <span class="judge-mind">Sayan's worry: Trusting an LLM with millions in cash</span>
+    </div>
+    <div class="question">"Reinsurance treaties involve multi-million dollar retentions—how do you guarantee the LLM doesn't hallucinate the recovery math?"</div>
+    <div class="answer-box">
+      <div class="answer-label">Your Direct Single-Line Answer:</div>
+      <div class="answer">"We completely decoupled math from AI: regular Python code executes 100% of the arithmetic rules, while the LLM is restricted solely to text extraction and letter drafting."</div>
+    </div>
+  </div>
+
+  <!-- Q4 -->
+  <div class="qa-card">
+    <div class="qa-header">
+      <span class="q-num">Question 04 · Hours Clause & Event Aggregation</span>
+      <span class="judge-mind">Sayan's worry: Proving claims belong to one storm</span>
+    </div>
+    <div class="question">"How does the system prove that the four Vance warehouses belong to one single catastrophe event under the treaty's hours clause?"</div>
+    <div class="answer-box">
+      <div class="answer-label">Your Direct Single-Line Answer:</div>
+      <div class="answer">"Our engine evaluates each claim's loss timestamp against the event start time and the treaty's 168-hour windstorm clause to aggregate losses deterministically."</div>
+    </div>
+  </div>
+
+  <!-- Q5 -->
+  <div class="qa-card">
+    <div class="qa-header">
+      <span class="q-num">Question 05 · Audit Defense & Evidence</span>
+      <span class="judge-mind">Sayan's worry: Legal pushback from reinsurers</span>
+    </div>
+    <div class="question">"If a reinsurer challenges a $900,000 recovery notice, what evidence does RecoverIQ provide to back it up?"</div>
+    <div class="answer-box">
+      <div class="answer-label">Your Direct Single-Line Answer:</div>
+      <div class="answer">"It auto-generates a legal demand brief pairing exact contract page citations with an un-editable mathematical audit trail of the retention breach."</div>
+    </div>
+  </div>
+
+  <!-- Q6 -->
+  <div class="qa-card">
+    <div class="qa-header">
+      <span class="q-num">Question 06 · False Positives & Alert Fatigue</span>
+      <span class="judge-mind">Sayan's worry: Wasting claims adjusters' time</span>
+    </div>
+    <div class="question">"Claims adjusters are busy—how do you prevent the workbench from spamming teams with bogus recovery alerts?"</div>
+    <div class="answer-box">
+      <div class="answer-label">Your Direct Single-Line Answer:</div>
+      <div class="answer">"Our system achieved 100% precision with zero false alarms across all 30 planted ground-truth anomalies in our benchmark test."</div>
+    </div>
+  </div>
+
+  <!-- Q7 -->
+  <div class="qa-card">
+    <div class="qa-header">
+      <span class="q-num">Question 07 · Human-in-the-Loop Governance</span>
+      <span class="judge-mind">Sayan's worry: Uncontrolled autonomous billing</span>
+    </div>
+    <div class="question">"Does the system automatically dispatch billing demands to brokers, or is there an approval workflow?"</div>
+    <div class="answer-box">
+      <div class="answer-label">Your Direct Single-Line Answer:</div>
+      <div class="answer">"No demand brief is ever sent automatically; the workbench requires a claims analyst to review citations and click 'Confirm & Approve' first."</div>
+    </div>
+  </div>
+
+  <!-- Q8 -->
+  <div class="qa-card">
+    <div class="qa-header">
+      <span class="q-num">Question 08 · Cloud & Latency Choice</span>
+      <span class="judge-mind">Sayan's worry: Architecture justification & speed</span>
+    </div>
+    <div class="question">"Why did you choose Groq LPUs instead of enterprise Azure AI Foundry or direct OpenAI endpoints?"</div>
+    <div class="answer-box">
+      <div class="answer-label">Your Direct Single-Line Answer:</div>
+      <div class="answer">"Groq's sub-second token throughput allows analysts to extract clauses and draft formal notices in real time without lag during live workflows."</div>
+    </div>
+  </div>
+
+  <!-- Q9 -->
+  <div class="qa-card">
+    <div class="qa-header">
+      <span class="q-num">Question 09 · Breadth vs Depth Strategy</span>
+      <span class="judge-mind">Sayan's worry: Did the team heed his 80/20 advice?</span>
+    </div>
+    <div class="question">"Did you try to code every obscure legal edge case, or focus on the end-to-end operational pipeline?"</div>
+    <div class="answer-box">
+      <div class="answer-label">Your Direct Single-Line Answer:</div>
+      <div class="answer">"We followed your 80/20 guidance, prioritizing an authentic end-to-end pipeline spanning claims, treaties, loss runs, and broker statements over isolated legal edge cases."</div>
+    </div>
+  </div>
+
+  <!-- Q10 -->
+  <div class="qa-card">
+    <div class="qa-header">
+      <span class="q-num">Question 10 · Benchmarking & Proof of Value</span>
+      <span class="judge-mind">Sayan's worry: Real verifiable dollar ROI</span>
+    </div>
+    <div class="question">"How do you mathematically prove to senior leadership that your leakage detection actually works on historical portfolios?"</div>
+    <div class="answer-box">
+      <div class="answer-label">Your Direct Single-Line Answer:</div>
+      <div class="answer">"We ran an automated benchmark script against a hidden master answer key of 30 known planted anomalies, achieving 100% recall and identifying all $17.65 million in leakage."</div>
+    </div>
+  </div>
+
+  <div class="footer-tip">
+    <b>🎯 Sayan Presentation Psychology:</b>
+    <br>Sayan loves that you chose Reinsurance because it's a greenfield domain that directly recovers hard cash. 
+    <br>When he asks questions, he is not trying to fail you—he is checking whether you incorporated his advice on <b>Broker Bordereaux</b>, the <b>"Kitty" capacity balance</b>, and <b>Pareto 80/20 breadth</b>. Acknowledge those directly and you will win him over completely.
+  </div>
+</div>
+
+</body>
+</html>

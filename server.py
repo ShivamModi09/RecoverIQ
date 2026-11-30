@@ -10,23 +10,41 @@ import socketserver
 import json
 import os
 import sys
+import urllib.parse
+import base64
 
 from src.agents.treaty_agent import TreatyIntelligenceAgent
 from src.agents.explainer_agent import ReconciliationExplainerAgent
+from contract_intelligence.extractor import ContractExtractionEngine
+import fitz
 
 PORT = 8080
 
 treaty_agent = TreatyIntelligenceAgent()
 explainer_agent = ReconciliationExplainerAgent()
 
+# Active PDF state for contract intelligence
+DEFAULT_PDF_PATH = "Test Case 01 - Marine Energy XL/Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf"
+ACTIVE_PDF_PATH = DEFAULT_PDF_PATH
+ACTIVE_FITZ_DOC = fitz.open(DEFAULT_PDF_PATH) if os.path.exists(DEFAULT_PDF_PATH) else None
+CACHED_EXTRACTION = None
+
 class RecoverIQHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_POST(self):
         content_length = int(self.headers.get('Content-Length', 0))
-        body = self.rfile.read(content_length) if content_length > 0 else b"{}"
+        body = b""
+        remaining = content_length
+        while remaining > 0:
+            chunk = self.rfile.read(min(remaining, 65536))
+            if not chunk:
+                break
+            body += chunk
+            remaining -= len(chunk)
         try:
             req_data = json.loads(body.decode('utf-8'))
-        except Exception:
+        except Exception as e:
+            print(f"Error parsing POST JSON ({content_length} bytes): {e}")
             req_data = {}
 
         if self.path == "/api/agent/extract-treaty":
@@ -94,6 +112,44 @@ class RecoverIQHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps(brief).encode("utf-8"))
             return
 
+        elif self.path == "/api/contract/upload":
+            global ACTIVE_PDF_PATH, ACTIVE_FITZ_DOC, CACHED_EXTRACTION
+            fname = req_data.get("filename", "uploaded_contract.pdf")
+            b64_data = req_data.get("file_base64", "")
+            upload_dir = "data/uploaded_contracts"
+            os.makedirs(upload_dir, exist_ok=True)
+            save_path = os.path.join(upload_dir, fname)
+
+            if b64_data:
+                try:
+                    file_bytes = base64.b64decode(b64_data)
+                    with open(save_path, "wb") as f:
+                        f.write(file_bytes)
+                    ACTIVE_PDF_PATH = save_path
+                    ACTIVE_FITZ_DOC = fitz.open(save_path)
+                except Exception as e:
+                    print(f"Error saving uploaded contract: {e}")
+            else:
+                if os.path.exists(save_path):
+                    ACTIVE_PDF_PATH = save_path
+                    ACTIVE_FITZ_DOC = fitz.open(save_path)
+                else:
+                    ACTIVE_PDF_PATH = DEFAULT_PDF_PATH
+                    ACTIVE_FITZ_DOC = fitz.open(DEFAULT_PDF_PATH)
+
+            engine = ContractExtractionEngine(ACTIVE_PDF_PATH)
+            extraction_result = engine.extract_contract()
+            if "document" in extraction_result:
+                extraction_result["document"]["filename"] = fname
+                extraction_result["document"]["pages"] = len(engine.pages_text)
+            CACHED_EXTRACTION = extraction_result
+
+            self.send_response(200)
+            self.send_header("Content-type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(CACHED_EXTRACTION).encode("utf-8"))
+            return
+
         else:
             self.send_response(404)
             self.end_headers()
@@ -131,6 +187,53 @@ class RecoverIQHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Content-type", "application/json")
             self.end_headers()
             with open("data/processed/treaty_loss_run.json", "rb") as f:
+                self.wfile.write(f.read())
+            return
+
+        elif self.path.startswith("/api/contract/sample"):
+            global CACHED_EXTRACTION, ACTIVE_PDF_PATH, ACTIVE_FITZ_DOC
+            ACTIVE_PDF_PATH = DEFAULT_PDF_PATH
+            ACTIVE_FITZ_DOC = fitz.open(DEFAULT_PDF_PATH)
+            engine = ContractExtractionEngine(DEFAULT_PDF_PATH)
+            CACHED_EXTRACTION = engine.extract_contract()
+
+            self.send_response(200)
+            self.send_header("Content-type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(CACHED_EXTRACTION).encode("utf-8"))
+            return
+
+        elif self.path.startswith("/api/contract/page"):
+            parsed = urllib.parse.urlparse(self.path)
+            params = urllib.parse.parse_qs(parsed.query)
+            page_num = int(params.get("page", ["1"])[0])
+
+            if not ACTIVE_FITZ_DOC:
+                ACTIVE_FITZ_DOC = fitz.open(ACTIVE_PDF_PATH)
+
+            total_pages = len(ACTIVE_FITZ_DOC)
+            page_num = max(1, min(page_num, total_pages))
+            page = ACTIVE_FITZ_DOC[page_num - 1]
+            pix = page.get_pixmap(dpi=150)
+            img_bytes = pix.tobytes("png")
+
+            self.send_response(200)
+            self.send_header("Content-type", "image/png")
+            self.send_header("Cache-Control", "public, max-age=3600")
+            self.send_header("X-Total-Pages", str(total_pages))
+            self.end_headers()
+            self.wfile.write(img_bytes)
+            return
+
+        elif self.path.startswith("/api/contract/pdf"):
+            if not os.path.exists(ACTIVE_PDF_PATH):
+                self.send_response(404)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-type", "application/pdf")
+            self.end_headers()
+            with open(ACTIVE_PDF_PATH, "rb") as f:
                 self.wfile.write(f.read())
             return
 
