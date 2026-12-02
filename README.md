@@ -97,31 +97,34 @@ Following our review with senior leadership, we incorporated Sayan's exact guida
 In addition to claims reconciliation, RecoverIQ includes a **Split-Screen Contract Intelligence Workbench** (`contract_intelligence/`) that parses real reinsurance PDFs (London Market MRC Slips, Cat XL, Quota Share, Hybrid Treaties, and SEC Filings) with click-to-highlight page citations and CSV export.
 
 ### Pipeline Architecture
-1. **Structural Gatekeeper (`router.py`) — 0 LLM Tokens:** Inspects opening pages and document structure locally. Rejects non-contracts (e.g., SEC Form S-1 prospectuses, travel docs, payslips) before any AI call.
-2. **Smart Page Router (`router.py`):** Scores pages across commercial buckets (Cover/Slip, Limits & Layers, Hours Clauses, Inuring & Exclusions, Endorsements/Addendums) and trims 30–60 page treaties down to ~8 high-signal pages (~3k–4.6k prompt tokens).
-3. **Semantic Extractor (`extractor.py`):** Extracts dynamic fields (Layers 1..N, Sections A/B/C, Quota Share commissions, `[Redacted]` SEC clauses, and `Base → Amended` endorsement overrides) using a Groq model cascade (`qwen/qwen3.8-27b` → `openai/gpt-oss-120b` → `openai/gpt-oss-20b` + regex fallback).
-4. **Deterministic Citation Grounder (`extractor.py`):** Verifies every LLM-returned quote directly against PyMuPDF page text and computes line bounding boxes (`rects`) for instant PDF highlighting. Unverified quotes are discarded.
-5. **Interactive Split-Screen UI & CSV Export (`static/index.html`):** Drag-and-drop PDF upload, dynamic category filters, quick-jump section pills, inline yellow clause highlights, and RFC-4180 CSV export.
+1. **Structural Gatekeeper (`router.py`) — 0 LLM Tokens:** Inspects opening pages and document structure locally. Rejects non-contracts (e.g., SEC Form S-1 prospectuses) before any AI call, returning all 25 fields as `null`.
+2. **Smart Page Router (`router.py`):** Scores pages across commercial buckets and trims 30–60 page treaties down to ~8 high-signal pages.
+3. **25-Field Canonical Schema (`schema.py`) & Semantic Extractor (`extractor.py`):** Evaluates every PDF against the same 25 fixed fields (explicitly outputting `null` when absent and `Redacted in Source Filing` when masked), backed by deterministic full-PDF anchor checks and a Groq model cascade (`qwen/qwen3.8-27b` → `openai/gpt-oss-120b` → `openai/gpt-oss-20b`).
+4. **Deterministic Citation Grounder (`extractor.py`):** Verifies every extracted quote directly against PyMuPDF page text and computes line bounding boxes (`rects`) for instant PDF highlighting.
+5. **Interactive Split-Screen UI & CSV Export (`static/index.html`):** Drag-and-drop PDF upload, dynamic category filters (including a `Null / Absent` view), quick-jump section pills, inline highlights, and RFC-4180 CSV export.
 
-### Evaluation & Testing Results (`data/test_contracts/`)
-Run the unified Ground Truth benchmark anytime:
+### 1-to-1 Ground Truth Evaluation (`data/test_contracts/ground_truth_suite.csv`)
+Evaluates all 8 test documents across the same **25 canonical fields (200 cells total)**, scoring both present values (`TP`) and absent fields (`TN`: `null == null`):
 ```bash
-python3 -m contract_intelligence.evaluate            # Full 8-document suite
+python3 -m contract_intelligence.evaluate            # Full 8-document (200-cell) suite
 python3 -m contract_intelligence.evaluate --file EX-10.5.pdf  # Single contract check
 ```
 
-| Test Document | Contract Type | Classification | Fields Extracted | Highlight Boxes | Ground Truth Match | Token Usage |
-|---|---|---|---|---|---|---|
-| `Meridian_ME_XL_2026...pdf` | London Market MRC Slip + 3 Endorsements | Valid | 21 | 21 / 21 | **7 / 7** *(20/20 citations, 100%)* | ~7.7k |
-| `Synthetic_Marine_Energy_CatXL...pdf` | 3-Layer Marine Catastrophe XOL | Valid | 24 | 24 / 24 | **9 / 9** | ~6.1k |
-| `Synthetic_Aviation_Hull...pdf` | Airline Hull & Liability XL (Sec A/B) | Valid | 19–27 | 19–27 / 27 | **8 / 8** | ~4.8k–5.9k |
-| `Synthetic_Space_Launch...pdf` | Hybrid 35% Quota Share + XL + Agg XL | Valid | 21–25 | 21–25 / 25 | **8 / 8** *(standalone)* / 7/8 *(20b)* | ~5.1k–6.6k |
-| `EX-10.20.pdf` | Real SEC Property Cat XOL (`****` redacted) | Valid | 11–14 | 9–11 / 14 | **6 / 6** *(redactions flagged)* | ~3.5k–3.8k |
-| `EX-10.27.pdf` | Real SEC Property Cat XOL (`[ ]` redacted) | Valid | 13–16 *(primary)* | 14 / 16 | **4 / 4** | ~3.4k–3.7k |
-| `EX-10.5.pdf` | Real SEC Auto Quota Share Addendum No. 1 | Valid | 12–14 *(primary)* | 12 / 12 | **100%** *(120b)* / 3/4 *(20b)* | ~3.8k–4.5k |
-| `SEC_EDGAR_a2171731zs-1a.pdf` | 266-page SEC Form S-1/A IPO Prospectus | **Rejected** | 0 | — | **Pass (0 false fields)** | **0** |
+| Document | Score | Accuracy | TP | TN (`null==null`) | FP | FN | Value Mismatch |
+|---|---|---|---|---|---|---|---|
+| `Meridian_ME_XL_2026...pdf` | **25 / 25** | **100.0%** | 22 | 3 | 0 | 0 | 0 |
+| `EX-10.5.pdf` | **25 / 25** | **100.0%** | 10 | 15 | 0 | 0 | 0 |
+| `SEC_EDGAR_a2171731zs-1a.pdf` *(Rejected)* | **25 / 25** | **100.0%** | 0 | 25 | 0 | 0 | 0 |
+| `Synthetic_Marine_Energy_CatXL...pdf` | **24 / 25** | **96.0%** | 20 | 4 | 0 | 0 | 1 |
+| `Synthetic_Space_Launch...pdf` | **24 / 25** | **96.0%** | 20 | 4 | 0 | 0 | 1 |
+| `EX-10.20.pdf` | **24 / 25** | **96.0%** | 17 | 7 | 0 | 1 | 0 |
+| `EX-10.27.pdf` | **24 / 25** | **96.0%** | 20 | 4 | 0 | 0 | 1 |
+| `Synthetic_Aviation_Hull...pdf` | **23 / 25** | **92.0%** | 16 | 7 | 0 | 1 | 1 |
+| **Total (200 Canonical Cells)** | **194 / 200** | **97.0%** | **125** | **69** | **0** | **2** | **4** |
 
-> **Honest Accuracy Note:** On single-document uploads using primary models (`qwen/qwen3.8-27b` or `openai/gpt-oss-120b`), core Ground Truth accuracy and citation grounding are **~98–100%** with zero hardcoded/hallucinated data. Running all 7 LLM contracts back-to-back within 60 seconds hits Groq's 8,000 TPM free-tier ceiling and drops trailing runs onto the smaller `gpt-oss-20b` fallback, which can miss 1–2 secondary fields.
+- **Overall Accuracy:** **97.0%** (`194 / 200` cells matched across 8 documents)
+- **Precision:** **96.9%** (`125 / 129` non-null matches; **0** False Positives across all 200 cells)
+- **Recall:** **95.4%** (`125 / 131` present fields)
 
 ---
 
@@ -265,9 +268,10 @@ Then open your browser to:
 ├── server.py                        # Lightweight HTTP/REST Server (port 8080)
 ├── requirements.txt                 # Python dependencies (pymupdf, pypdf, groq, python-dotenv)
 ├── contract_intelligence/           # Universal PDF Contract Extraction Engine
+│   ├── schema.py                    # Canonical 25-Field Reinsurance Schema
 │   ├── router.py                    # Structural Gatekeeper & Smart Page Router
 │   ├── extractor.py                 # Semantic LLM Extractor & PyMuPDF Citation Grounder
-│   └── evaluate.py                  # Multi-Document Ground Truth Evaluation Suite
+│   └── evaluate.py                  # 1-to-1 CSV Ground Truth Evaluation Suite
 ├── static/
 │   └── index.html                   # Interactive Workbench, Contract Split-Screen & CSV Export
 ├── src/
@@ -292,7 +296,7 @@ Then open your browser to:
 │   ├── raw/                         # Raw legal treaty contracts
 │   ├── processed/                   # Claims CSV, BDX CSV, Answer Key JSON, Loss Run JSON
 │   ├── reports/                     # 25 Adjuster Loss Narrative Reports
-│   ├── test_contracts/              # 8 benchmark PDFs & ground_truth_suite.json
+│   ├── test_contracts/              # 8 benchmark PDFs & ground_truth_suite.csv
 │   └── uploaded_contracts/          # Runtime local upload scratch (gitignored)
 └── docs/
     ├── RecoverIQ_Overview.html      # Interactive Visual Pitch & Architecture Deck

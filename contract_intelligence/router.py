@@ -92,10 +92,12 @@ PAGE_BUCKETS: Dict[str, List[Tuple[str, int]]] = {
         ("reinstatement", 5),
         ("pro rata", 3),
         ("additional premium", 4),
+        ("deposit premium", 4),
+        ("minimum premium", 4),
         ("ultimate net loss", 4),
         ("loss adjustment expense", 4),
         ("cash loss", 4),
-        ("order:", 3),
+        ("order:", 4),
         ("salvage", 2),
     ],
     "hours_events": [

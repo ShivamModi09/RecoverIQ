@@ -1729,7 +1729,9 @@ function populateContractData(data) {
     const csvBtn = document.getElementById('btn-export-csv');
     if (csvBtn) csvBtn.style.display = 'inline-flex';
 
-    statusBadge.innerText = `✓ ${data.kpis.total_fields_extracted} Clauses Extracted · ${data.kpis.average_confidence_pct}% Grounded`;
+    const totalSchema = data.kpis.schema_fields_total || (data.fields ? data.fields.length : 25);
+    const nullCnt = data.kpis.null_fields_count ?? (totalSchema - data.kpis.total_fields_extracted);
+    statusBadge.innerText = `✓ ${data.kpis.total_fields_extracted} / ${totalSchema} Extracted (${nullCnt} Null) · ${data.kpis.average_confidence_pct}% Grounded`;
     statusBadge.style.background = '#F0FDF4';
     statusBadge.style.color = '#166534';
     statusBadge.style.borderColor = '#BBF7D0';
@@ -1768,18 +1770,19 @@ function exportExtractedFieldsCSV() {
   ];
 
   const rows = allContractFields.map(f => {
+    const isNull = f.value === null || f.value === undefined || f.value === '';
     const ev = (f.evidence && f.evidence[0]) || {};
-    const pageStr = ev.page ? `Page ${ev.page}` : "N/A";
-    const quote = ev.quote || "";
-    const override = f.has_endorsement_override ? "YES" : "NO";
-    const conf = f.confidence ? `${Math.round(f.confidence * 100)}%` : "N/A";
-    const notes = f.override_details || "";
+    const pageStr = (!isNull && ev.page) ? `Page ${ev.page}` : "NULL";
+    const quote = !isNull ? (ev.quote || "") : "";
+    const override = (!isNull && f.has_endorsement_override) ? "YES" : "NO";
+    const conf = (!isNull && f.confidence) ? `${Math.round(f.confidence * 100)}%` : "0%";
+    const notes = !isNull ? (f.override_details || "") : "";
 
     return [
       escapeCSV(f.field_id),
       escapeCSV(f.category),
       escapeCSV(f.label),
-      escapeCSV(f.value),
+      escapeCSV(isNull ? "NULL" : f.value),
       escapeCSV(conf),
       escapeCSV(override),
       escapeCSV(pageStr),
@@ -1851,16 +1854,19 @@ function renderCategoryToolbar(fields) {
     toolbar.appendChild(btn);
   };
 
-  addFilterBtn('all', `All (${fields.length})`, activeCategoryFilter === 'all');
+  const nonNullFields = fields.filter(f => f.value !== null && f.value !== undefined && f.value !== '');
+  const nullCount = fields.length - nonNullFields.length;
 
-  const overrideCount = fields.filter(f => f.has_endorsement_override).length;
+  addFilterBtn('all', `Extracted (${nonNullFields.length})`, activeCategoryFilter === 'all');
+
+  const overrideCount = nonNullFields.filter(f => f.has_endorsement_override).length;
   if (overrideCount > 0) {
     addFilterBtn('__overrides__', `⚠️ Overrides (${overrideCount})`, activeCategoryFilter === '__overrides__');
   }
 
   const catCounts = {};
   const catOrder = [];
-  fields.forEach(f => {
+  nonNullFields.forEach(f => {
     const c = f.category || 'General';
     if (!catCounts[c]) {
       catCounts[c] = 0;
@@ -1872,6 +1878,10 @@ function renderCategoryToolbar(fields) {
   catOrder.forEach(cat => {
     addFilterBtn(cat, `${cat} (${catCounts[cat]})`, activeCategoryFilter === cat);
   });
+
+  if (nullCount > 0) {
+    addFilterBtn('__nulls__', `Null / Absent (${nullCount})`, activeCategoryFilter === '__nulls__');
+  }
 }
 
 function renderContractCards() {
@@ -1879,11 +1889,14 @@ function renderContractCards() {
   if (!container) return;
   container.innerHTML = '';
 
+  const isNullField = (f) => f.value === null || f.value === undefined || f.value === '';
   const filtered = activeCategoryFilter === 'all'
-    ? allContractFields
-    : activeCategoryFilter === '__overrides__'
-      ? allContractFields.filter(f => f.has_endorsement_override)
-      : allContractFields.filter(f => f.category === activeCategoryFilter);
+    ? allContractFields.filter(f => !isNullField(f))
+    : activeCategoryFilter === '__nulls__'
+      ? allContractFields.filter(f => isNullField(f))
+      : activeCategoryFilter === '__overrides__'
+        ? allContractFields.filter(f => !isNullField(f) && f.has_endorsement_override)
+        : allContractFields.filter(f => !isNullField(f) && f.category === activeCategoryFilter);
 
   if (filtered.length === 0) {
     container.innerHTML = `
@@ -1898,6 +1911,25 @@ function renderContractCards() {
     const card = document.createElement('div');
     card.className = `field-card ${activeFieldId === f.field_id ? 'selected' : ''}`;
     card.id = `card-${f.field_id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+
+    if (isNullField(f)) {
+      card.style.opacity = '0.78';
+      card.style.background = '#F8FAFC';
+      card.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">${escapeHtml(f.category)}</span>
+          <span style="font-size: 0.7rem; font-weight: 700; background: #E2E8F0; color: #475569; padding: 2px 8px; border-radius: 4px;">NULL</span>
+        </div>
+        <div style="font-size: 0.92rem; font-weight: 700; color: var(--text); margin-bottom: 4px;">
+          ${escapeHtml(f.label)}
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-muted); font-style: italic;">
+          null (Not present in this document)
+        </div>
+      `;
+      container.appendChild(card);
+      return;
+    }
 
     const evidence = (f.evidence && f.evidence[0]) || {};
     const evPage = evidence.page || 1;

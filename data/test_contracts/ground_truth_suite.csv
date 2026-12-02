@@ -1,0 +1,201 @@
+filename,expected_status,field_id,category,label,expected_value,match_tokens
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,contract.umr,Identification,Unique Market Reference (UMR),B0917ME2604512,B0917ME2604512
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,contract.reference,Identification,Contract Reference Number,NULL,
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,contract.reinsured,Identification,Reinsured Entities / Cedant,Meridian Marine & Energy Insurance Company & (UK) Limited,Meridian Marine
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,contract.type,Identification,Contract Type & Coverage Basis,"Marine & Energy Excess of Loss Reinsurance (LOD, 4 Layers)",Excess of Loss|Marine
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,contract.period,Identification,Policy Period / Effective Date,1 January 2026 to 31 December 2026 (LST),2026|January
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,contract.currency,Identification,Contract Currency,United States Dollars (USD),USD|Dollars
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,contract.broker,Identification,Placing Broker / Intermediary,Halyard Re Brokers Limited,Halyard
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,contract.governing_law,Identification,Governing Law & Arbitration Forum,England and Wales / London arbitration,England and Wales|London
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_1_or_sec_a,Coverage & Layers,Layer 1 / Section A Retention & Limit,"USD 12,500,000 xs USD 12,500,000; Agg Limit USD 37,500,000 (amended from M xs M via Endt 2)","12,500,000|15,000,000"
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_2_or_sec_b,Coverage & Layers,Layer 2 / Section B Retention & Limit,"USD 25,000,000 xs USD 25,000,000; Agg Limit USD 50,000,000","25,000,000"
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_3_or_sec_c,Coverage & Layers,Layer 3 / Section C Retention & Limit,"USD 50,000,000 xs USD 50,000,000; Agg Limit USD 100,000,000","50,000,000"
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_4_plus,Coverage & Layers,Layer 4+ / Higher Layers Retention & Limit,"USD 75,000,000 xs USD 100,000,000; Agg Limit USD 150,000,000","75,000,000|100,000,000"
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,coverage.aggregate_deductible,Coverage & Layers,Annual Aggregate Deductible (AAD),"USD 5,000,000 annual aggregate (Layer 1 only)","5,000,000"
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,quota_share.cession_pct,Quota Share & Commission,Quota Share Cession / Net Retention %,NULL,
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,quota_share.ceding_commission,Quota Share & Commission,Ceding Commission / Sliding Scale,NULL,
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.terms,Reinstatements & Premium,Reinstatements Count & Rate,Layer 1: 2 at 100%; Layers 2-4: 1 at 100%,100%|two|one
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.premium_basis,Reinstatements & Premium,Reinstatement Premium Calculation Basis,Pro rata as to amount only (Slip Risk Details prevail),amount|pro rata
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,premium.deposit_minimum,Reinstatements & Premium,Deposit / Minimum / Subject Premium,"Layer 1 Deposit ,770,000 (Min ,604,500); Layers 2-4 Deposit & Min premiums","7,770,000|4,410,000|Deposit"
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,programme.order_and_security,Participation & Security,Programme Order % & Subscribing Security,95% of 100% order; 12 reinsurers; Castellan Re replaced by Harrow Bay & Northgate (Endt 3),95%|Castellan|Pelagic|12
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,hours.named_windstorm,Event & Hours Clauses,Named Windstorm / Hurricane Hours Clause,96 consecutive hours (amended from 72h via Endorsement 1),96|72
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,hours.earthquake,Event & Hours Clauses,Earthquake / Seaquake Hours Clause,168 consecutive hours,168
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,loss_occurrence.definition,Event & Hours Clauses,Loss Occurrence / Ultimate Net Loss Basis,All individual losses arising out of one catastrophe/event,individual losses|Loss Occurrence|event
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,financial.lae_and_cash_loss,Financial & Loss Rules,LAE Treatment & Cash Loss Threshold,"LAE included in UNL/Limit; Cash Loss threshold USD 5,000,000 (amended from .5M via Endt 1)","5,000,000|Loss Adjustment"
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,inuring_and_exclusions,Inuring & Exclusions,Inuring Reinsurances & Key Exclusions,"Inuring: Upstream Energy QS & Cargo XL; Disregarded: Stop Loss & GoM ILW; Excl: Cyber CL380, War, Terrorism",Upstream Energy|CL380|Cyber|Terrorism|Stop Loss
+Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf,VALID_REINSURANCE_CONTRACT,endorsements.summary,Endorsements & Overrides,Endorsement / Addendum Amendments,"Endt 1 (96h windstorm, M cash loss); Endt 2 (Layer 1 .5M xs .5M); Endt 3 (Castellan replaced)","Endorsement|96|12,500,000|5,000,000"
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.umr,Identification,Unique Market Reference (UMR),B9999HM260001,B9999HM260001
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.reference,Identification,Contract Reference Number,HMEI/XOL/2026/CAT-01,HMEI/XOL/2026/CAT-01
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.reinsured,Identification,Reinsured Entities / Cedant,Harbourline Marine and Energy Insurance Company Ltd.,Harbourline
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.type,Identification,Contract Type & Coverage Basis,"Per occurrence catastrophe excess of loss, 3 layers, LOD",excess of loss|three layers|Catastrophe
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.period,Identification,Policy Period / Effective Date,1 January 2026 to 31 December 2026 (GMT),January 2026|December 2026
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.currency,Identification,Contract Currency,United States Dollars (USD),USD|Dollars
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.broker,Identification,Placing Broker / Intermediary,Atlas Reinsurance Brokers Ltd.,Atlas Reinsurance
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.governing_law,Identification,Governing Law & Arbitration Forum,England and Wales / London arbitration,England and Wales|London
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_1_or_sec_a,Coverage & Layers,Layer 1 / Section A Retention & Limit,"USD 20,000,000 xs USD 10,000,000 (Agg USD 40,000,000)","20,000,000|10,000,000"
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_2_or_sec_b,Coverage & Layers,Layer 2 / Section B Retention & Limit,"USD 30,000,000 xs USD 30,000,000 (Agg USD 90,000,000)","30,000,000"
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_3_or_sec_c,Coverage & Layers,Layer 3 / Section C Retention & Limit,"USD 50,000,000 xs USD 60,000,000 (Agg USD 100,000,000)","50,000,000|60,000,000"
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_4_plus,Coverage & Layers,Layer 4+ / Higher Layers Retention & Limit,NULL,
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.aggregate_deductible,Coverage & Layers,Annual Aggregate Deductible (AAD),NULL,
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,quota_share.cession_pct,Quota Share & Commission,Quota Share Cession / Net Retention %,NULL,
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,quota_share.ceding_commission,Quota Share & Commission,Ceding Commission / Sliding Scale,NULL,
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.terms,Reinstatements & Premium,Reinstatements Count & Rate,Layer 1: 1 at 100%; Layer 2: 1 at 100% & 2 at 150%; Layer 3: 1 at 100%,100%|150%|reinstatement
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.premium_basis,Reinstatements & Premium,Reinstatement Premium Calculation Basis,Pro rata as to amount only (no time pro rata),amount only|pro rata
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,premium.deposit_minimum,Reinstatements & Premium,Deposit / Minimum / Subject Premium,"Deposit USD 10,200,000 (Min USD 8,160,000 / Max USD 12,240,000)","10,200,000"
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,programme.order_and_security,Participation & Security,Programme Order % & Subscribing Security,Subscribing reinsurers led by Halcyon Re Ltd (35%) in Interests & Liabilities Agreements,Halcyon|Reinsurer|Interests
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,hours.named_windstorm,Event & Hours Clauses,Named Windstorm / Hurricane Hours Clause,72 consecutive hours,72
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,hours.earthquake,Event & Hours Clauses,Earthquake / Seaquake Hours Clause,168 consecutive hours,168
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,loss_occurrence.definition,Event & Hours Clauses,Loss Occurrence / Ultimate Net Loss Basis,Aggregate losses within peril hours window or common cause single casualty,Loss Occurrence|consecutive hours|casualty
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,financial.lae_and_cash_loss,Financial & Loss Rules,LAE Treatment & Cash Loss Threshold,Allocated LAE included in UNL; Cash loss / ECO-XPL amended from M to .5M (Endt 1),"Loss Adjustment|7,500,000|5,000,000|Cash loss"
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,inuring_and_exclusions,Inuring & Exclusions,Inuring Reinsurances & Key Exclusions,"Excludes financial lines; Cyber M/M, War M, Space Ground reduced to M (Endt 2); QS/Surplus do not inure",Cyber|War|Financial|Space|inure
+Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,endorsements.summary,Endorsements & Overrides,Endorsement / Addendum Amendments,Endt 1: ECO/XPL cap M -> .5M; Endt 2: Space Ground Risk M -> M,"Endorsement|7,500,000|15,000,000"
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.umr,Identification,Unique Market Reference (UMR),B8888SA260007,B8888SA260007
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.reference,Identification,Contract Reference Number,SAMI/XOL/2026/AV-07,SAMI/XOL/2026/AV-07
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.reinsured,Identification,Reinsured Entities / Cedant,Skyward Aviation Mutual Insurance Company Ltd.,Skyward Aviation
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.type,Identification,Contract Type & Coverage Basis,"Airline Hull (Sec A) & Liability (Sec B) Excess of Loss, LOD",Excess of Loss|Hull|Section A
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.period,Identification,Policy Period / Effective Date,1 July 2026 to 30 June 2027 (UTC),July 2026|June 2027
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.currency,Identification,Contract Currency,United States Dollars (USD),USD|Dollars
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.broker,Identification,Placing Broker / Intermediary,Corvus Aviation Risk Brokers Ltd.,Corvus Aviation
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.governing_law,Identification,Governing Law & Arbitration Forum,England and Wales / ICC arbitration seated in Dublin,England and Wales|Dublin
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_1_or_sec_a,Coverage & Layers,Layer 1 / Section A Retention & Limit,"Section A Hull: USD 45,000,000 xs USD 5,000,000 each loss/aircraft (H1 M xs M, H2 M xs M)","45,000,000|15,000,000|5,000,000"
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_2_or_sec_b,Coverage & Layers,Layer 2 / Section B Retention & Limit,"Section B Liability: USD 275,000,000 xs USD 25,000,000 each occurrence (L1 M xs M, L2 M xs M)","275,000,000|75,000,000|25,000,000"
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_3_or_sec_c,Coverage & Layers,Layer 3 / Section C Retention & Limit,NULL,
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_4_plus,Coverage & Layers,Layer 4+ / Higher Layers Retention & Limit,NULL,
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.aggregate_deductible,Coverage & Layers,Annual Aggregate Deductible (AAD),NULL,
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,quota_share.cession_pct,Quota Share & Commission,Quota Share Cession / Net Retention %,NULL,
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,quota_share.ceding_commission,Quota Share & Commission,Ceding Commission / Sliding Scale,NULL,
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.terms,Reinstatements & Premium,Reinstatements Count & Rate,H1/H2: 1 at 100%; L1: 1 at 50%; L2: 1 at 100%,100%|50%|reinstatement
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.premium_basis,Reinstatements & Premium,Reinstatement Premium Calculation Basis,Sec A: amount only; Sec B: amount and time,amount|time|ROL
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,premium.deposit_minimum,Reinstatements & Premium,Deposit / Minimum / Subject Premium,"Deposit premium USD 11,525,000 (adjustable per Art 11)","11,525,000"
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,programme.order_and_security,Participation & Security,Programme Order % & Subscribing Security,"5 Reinsurers (100%): Altair Re 30%, Kestrel 25%, Nordvik 20%, Seraphim 15%, Tamarind 10%",Altair|Kestrel|Reinsurer|5|100%
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,hours.named_windstorm,Event & Hours Clauses,Named Windstorm / Hurricane Hours Clause,NULL,
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,hours.earthquake,Event & Hours Clauses,Earthquake / Seaquake Hours Clause,NULL,
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,loss_occurrence.definition,Event & Hours Clauses,Loss Occurrence / Ultimate Net Loss Basis,Each loss each aircraft (Sec A) / Each occurrence (Sec B); UNL net of salvage & inuring,aircraft|Occurrence|Ultimate Net Loss
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,financial.lae_and_cash_loss,Financial & Loss Rules,LAE Treatment & Cash Loss Threshold,"ALAE included in UNL; Cash Loss threshold USD 3,000,000; Late payment SOFR + 3%","3,000,000|SOFR|Loss Adjustment|21 days"
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,inuring_and_exclusions,Inuring & Exclusions,Inuring Reinsurances & Key Exclusions,"Inuring: Facultative & 20% Airport QS; Excl: War, Hijacking, Nuclear, Noise, Asbestos; War/Allied S1 raised to M","War|Nuclear|200,000,000|150,000,000|inure"
+Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,endorsements.summary,Endorsements & Overrides,Endorsement / Addendum Amendments,Endt 1: Sublimit S1 War TPL M -> M; Endt 2: Zone C Central Archipelago Restricted Zone added,"Endorsement|200,000,000|Zone C"
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.umr,Identification,Unique Market Reference (UMR),B7777AO260011,B7777AO260011
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.reference,Identification,Contract Reference Number,AOI/SPC/2026/SP-11,AOI/SPC/2026/SP-11
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.reinsured,Identification,Reinsured Entities / Cedant,Aster Orbital Insurance S.A.,Aster Orbital
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.type,Identification,Contract Type & Coverage Basis,Hybrid: Sec A 35% Quota Share; Sec B Occurrence XL; Sec C Aggregate XL,quota share|excess of loss|Space
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.period,Identification,Policy Period / Effective Date,1 April 2026 to 31 March 2027 (UTC),April 2026|March 2027
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.currency,Identification,Contract Currency,United States Dollars (USD),USD|Dollars
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.broker,Identification,Placing Broker / Intermediary,Perihelion Space Risk Brokers Ltd.,Perihelion Space
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,contract.governing_law,Identification,Governing Law & Arbitration Forum,England and Wales / UNCITRAL arbitration seated in Geneva,England and Wales|Geneva
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_1_or_sec_a,Coverage & Layers,Layer 1 / Section A Retention & Limit,"Section A: 35% Quota Share, Max cession USD 25M -> USD 30M per satellite (Endt 1)","35%|25,000,000|30,000,000"
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_2_or_sec_b,Coverage & Layers,Layer 2 / Section B Retention & Limit,"Section B: USD 60,000,000 xs USD 40,000,000 each Occurrence (Agg USD 120,000,000)","60,000,000|40,000,000"
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_3_or_sec_c,Coverage & Layers,Layer 3 / Section C Retention & Limit,"Section C: USD 30,000,000 xs USD 20,000,000 annual aggregate (Partial Loss)","30,000,000|20,000,000"
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_4_plus,Coverage & Layers,Layer 4+ / Higher Layers Retention & Limit,NULL,
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,coverage.aggregate_deductible,Coverage & Layers,Annual Aggregate Deductible (AAD),NULL,
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,quota_share.cession_pct,Quota Share & Commission,Quota Share Cession / Net Retention %,35% Quota Share (Section A),35%
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,quota_share.ceding_commission,Quota Share & Commission,Ceding Commission / Sliding Scale,"22% provisional, sliding scale 18% to 28% (LR 50%-80%)",22%|18%|28%
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.terms,Reinstatements & Premium,Reinstatements Count & Rate,Section B: 1 at 100%; Section A & C: Not applicable / None,100%|Section B
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.premium_basis,Reinstatements & Premium,Reinstatement Premium Calculation Basis,Section B: pro rata as to amount only; ROL 15% (Sec B) / 10% (Sec C),amount only|15%|10%
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,premium.deposit_minimum,Reinstatements & Premium,Deposit / Minimum / Subject Premium,"Est. Subject Premium USD 96,000,000 (Sec A .6M, Sec B M, Sec C M)","96,000,000|33,600,000|9,000,000"
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,programme.order_and_security,Participation & Security,Programme Order % & Subscribing Security,"Vanguard Celestial Re (lead), Apogee Syndicate 3317, Helios Mutual, Polaris; Special Term < A-",Vanguard|A-|Special Termination|Reinsurer
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,hours.named_windstorm,Event & Hours Clauses,Named Windstorm / Hurricane Hours Clause,NULL,
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,hours.earthquake,Event & Hours Clauses,Earthquake / Seaquake Hours Clause,NULL,
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,loss_occurrence.definition,Event & Hours Clauses,Loss Occurrence / Ultimate Net Loss Basis,Launch + Early Ops + In-Orbit Total/CTL/Partial Loss on Net Retained Loss,Total Loss|Partial Loss|Occurrence|Net Retained|Launch Event|Intentional Ignition
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,financial.lae_and_cash_loss,Financial & Loss Rules,LAE Treatment & Cash Loss Threshold,"Cash loss call above USD 4,000,000 (10 Business Days); Salvage credited B & C before A","4,000,000|Cash loss|Salvage"
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,inuring_and_exclusions,Inuring & Exclusions,Inuring Reinsurances & Key Exclusions,"Excludes War, Terrorism, ASAT weapons, Confiscation, Seizure",War|terrorism|satellite|confiscation
+Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf,VALID_REINSURANCE_CONTRACT,endorsements.summary,Endorsements & Overrides,Endorsement / Addendum Amendments,"Endt 1: Sec A max cession M -> M; Endt 2: Conjunction threshold 1/10,000 -> 1/20,000","Endorsement|30,000,000|20,000"
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,contract.umr,Identification,Unique Market Reference (UMR),NULL,
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,contract.reference,Identification,Contract Reference Number,U8GR0001,U8GR0001
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,contract.reinsured,Identification,Reinsured Entities / Cedant,"Homeowners Choice Property & Casualty Insurance Company, Inc. & TypTap Insurance Company",Homeowners Choice
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,contract.type,Identification,Contract Type & Coverage Basis,Property Catastrophe Excess of Loss Reinsurance Contract,Property Catastrophe|Excess of Loss
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,contract.period,Identification,Policy Period / Effective Date,"Effective June 1, 2018 (12:01 a.m. Standard Time)","June 1, 2018"
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,contract.currency,Identification,Contract Currency,United States Dollars (USD),United States Dollars|USD
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,contract.broker,Identification,Placing Broker / Intermediary,"Guy Carpenter & Company, LLC",Guy Carpenter
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,contract.governing_law,Identification,Governing Law & Arbitration Forum,Laws of the State of Florida,Florida
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_1_or_sec_a,Coverage & Layers,Layer 1 / Section A Retention & Limit,NULL,
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_2_or_sec_b,Coverage & Layers,Layer 2 / Section B Retention & Limit,NULL,
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_3_or_sec_c,Coverage & Layers,Layer 3 / Section C Retention & Limit,Third Layer: Redacted in Source Filing (****),Redacted|Third Layer
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_4_plus,Coverage & Layers,Layer 4+ / Higher Layers Retention & Limit,Fourth & Fifth Layers: Redacted in Source Filing (****),Redacted|Fourth Layer|Fifth Layer
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,coverage.aggregate_deductible,Coverage & Layers,Annual Aggregate Deductible (AAD),NULL,
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,quota_share.cession_pct,Quota Share & Commission,Quota Share Cession / Net Retention %,NULL,
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,quota_share.ceding_commission,Quota Share & Commission,Ceding Commission / Sliding Scale,NULL,
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.terms,Reinstatements & Premium,Reinstatements Count & Rate,Reinstatement limit reinstated from time of occurrence (Art 10),Reinstatement|reinstated
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.premium_basis,Reinstatements & Premium,Reinstatement Premium Calculation Basis,Pro rata of Reinsurer premium for amount reinstated (Art 10),pro rata|reinstated
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,premium.deposit_minimum,Reinstatements & Premium,Deposit / Minimum / Subject Premium,Redacted in Source Filing (**** of Deposit Premium),Redacted|Deposit Premium
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,programme.order_and_security,Participation & Security,Programme Order % & Subscribing Security,Subscribing Reinsurer(s) via Interests and Liabilities Agreement(s),Interests and Liabilities|Subscribing Reinsurer
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,hours.named_windstorm,Event & Hours Clauses,Named Windstorm / Hurricane Hours Clause,Named Storm: ends 72 hours after cancellation of last watch/warning,72
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,hours.earthquake,Event & Hours Clauses,Earthquake / Seaquake Hours Clause,168 consecutive hours (Earthquake & fire following),168
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,loss_occurrence.definition,Event & Hours Clauses,Loss Occurrence / Ultimate Net Loss Basis,168 consecutive hours event duration; UNL includes LAE + 100% ECO/XPL (capped 25%),168|Ultimate Net Loss|Loss Occurrence
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,financial.lae_and_cash_loss,Financial & Loss Rules,LAE Treatment & Cash Loss Threshold,LAE included in UNL (excludes internal employee salaries & overhead),Loss Adjustment Expense|salaries
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,inuring_and_exclusions,Inuring & Exclusions,Inuring Reinsurances & Key Exclusions,"FHCF recoveries & lower layer recoveries inure; Excl: Pools/Syndicates, Nuclear, Terrorism",FHCF|inure|Nuclear|Terrorism|Flood
+EX-10.20.pdf,VALID_REINSURANCE_CONTRACT,endorsements.summary,Endorsements & Overrides,Endorsement / Addendum Amendments,NULL,
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,contract.umr,Identification,Unique Market Reference (UMR),NULL,
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,contract.reference,Identification,Contract Reference Number,U8GR0001 - Tower 1,U8GR0001
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,contract.reinsured,Identification,Reinsured Entities / Cedant,"Homeowners Choice Property & Casualty Insurance Company, Inc. & Tailrow Insurance Exchange",Homeowners Choice
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,contract.type,Identification,Contract Type & Coverage Basis,Property Catastrophe Excess of Loss Reinsurance Contract,Property Catastrophe|Excess of Loss
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,contract.period,Identification,Policy Period / Effective Date,"Effective June 1, 2025 (DOC: June 2, 2025)","June 1, 2025"
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,contract.currency,Identification,Contract Currency,United States Dollars (USD),United States Dollars|USD
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,contract.broker,Identification,Placing Broker / Intermediary,"Guy Carpenter & Company, LLC",Guy Carpenter
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,contract.governing_law,Identification,Governing Law & Arbitration Forum,Laws of the State of Florida,Florida
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_1_or_sec_a,Coverage & Layers,Layer 1 / Section A Retention & Limit,First Layer: Redacted in Source Filing ([ ]),Redacted|First Layer
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_2_or_sec_b,Coverage & Layers,Layer 2 / Section B Retention & Limit,Second Layer: Redacted in Source Filing ([ ]),Redacted|Second Layer
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_3_or_sec_c,Coverage & Layers,Layer 3 / Section C Retention & Limit,Third Layer: Redacted in Source Filing ([ ]),Redacted|Third Layer
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_4_plus,Coverage & Layers,Layer 4+ / Higher Layers Retention & Limit,"Fourth, Fifth & Sixth Layers: Redacted in Source Filing ([ ])",Redacted|Fourth|Fifth|Sixth
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,coverage.aggregate_deductible,Coverage & Layers,Annual Aggregate Deductible (AAD),First Layer Aggregate Deductible: Redacted in Source Filing ([ ]),Redacted|Aggregate Deductible|aggregate deductible
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,quota_share.cession_pct,Quota Share & Commission,Quota Share Cession / Net Retention %,NULL,
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,quota_share.ceding_commission,Quota Share & Commission,Ceding Commission / Sliding Scale,NULL,
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.terms,Reinstatements & Premium,Reinstatements Count & Rate,"Layers 2-6 reinstate; Layer 2 free (no AP), Layers 3-6 pro rata AP",Second Layer|Third|reinstated|Reinstatement
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.premium_basis,Reinstatements & Premium,Reinstatement Premium Calculation Basis,Pro rata of Reinsurer premium (Layers 3-6; Layer 2 free),pro rata|reinstated
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,premium.deposit_minimum,Reinstatements & Premium,Deposit / Minimum / Subject Premium,Deposit & Minimum Premiums: Redacted in Source Filing ([ ]),Redacted|Deposit Premium|Minimum Premium
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,programme.order_and_security,Participation & Security,Programme Order % & Subscribing Security,Subscribing Reinsurer(s) via Interests & Liabilities; Special Termination Art 5,Interests and Liabilities|Special Termination|Subscribing
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,hours.named_windstorm,Event & Hours Clauses,Named Windstorm / Hurricane Hours Clause,Named Storm: ends 72 hours after last watch/warning,72
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,hours.earthquake,Event & Hours Clauses,Earthquake / Seaquake Hours Clause,168 consecutive hours (Earthquake & fire following),168
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,loss_occurrence.definition,Event & Hours Clauses,Loss Occurrence / Ultimate Net Loss Basis,UNL includes actual loss paid + LAE + 100% ECO/XPL (capped 25% of UNL),Ultimate Net Loss|25%|Loss Occurrence
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,financial.lae_and_cash_loss,Financial & Loss Rules,LAE Treatment & Cash Loss Threshold,LAE included in UNL (excludes internal employee salaries),Loss Adjustment Expense|salaries
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,inuring_and_exclusions,Inuring & Exclusions,Inuring Reinsurances & Key Exclusions,"FHCF & underlying recoveries inure; Excl: Pools, Nuclear, Terrorism, Communicable Disease, Cyber Loss",FHCF|inure|Cyber|Nuclear|Communicable
+EX-10.27.pdf,VALID_REINSURANCE_CONTRACT,endorsements.summary,Endorsements & Overrides,Endorsement / Addendum Amendments,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,contract.umr,Identification,Unique Market Reference (UMR),NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,contract.reference,Identification,Contract Reference Number,Addendum No. 1 to Personal & Commercial Automobile Quota Share Reinsurance Agreement,Addendum No. 1
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,contract.reinsured,Identification,Reinsured Entities / Cedant,Integon National Insurance Company,Integon National
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,contract.type,Identification,Contract Type & Coverage Basis,Personal & Commercial Automobile Quota Share Reinsurance Agreement Addendum,Quota Share
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,contract.period,Identification,Policy Period / Effective Date,"Effective October 1, 2012 (12:01 A.M. EST)","October 1, 2012"
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,contract.currency,Identification,Contract Currency,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,contract.broker,Identification,Placing Broker / Intermediary,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,contract.governing_law,Identification,Governing Law & Arbitration Forum,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_1_or_sec_a,Coverage & Layers,Layer 1 / Section A Retention & Limit,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_2_or_sec_b,Coverage & Layers,Layer 2 / Section B Retention & Limit,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_3_or_sec_c,Coverage & Layers,Layer 3 / Section C Retention & Limit,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,coverage.layer_4_plus,Coverage & Layers,Layer 4+ / Higher Layers Retention & Limit,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,coverage.aggregate_deductible,Coverage & Layers,Annual Aggregate Deductible (AAD),NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,quota_share.cession_pct,Quota Share & Commission,Quota Share Cession / Net Retention %,Company retains net at least 50% of Losses Incurred (Warranty Art IV),50%
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,quota_share.ceding_commission,Quota Share & Commission,Ceding Commission / Sliding Scale,32.0% provisional (sliding scale 30.0% min @ >=64.5% LR to 34.5% max @ <=60.0% LR),32.0%|30.0%|34.5%
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.terms,Reinstatements & Premium,Reinstatements Count & Rate,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,reinstatements.premium_basis,Reinstatements & Premium,Reinstatement Premium Calculation Basis,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,premium.deposit_minimum,Reinstatements & Premium,Deposit / Minimum / Subject Premium,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,programme.order_and_security,Participation & Security,Programme Order % & Subscribing Security,"MK Re, Ltd references deemed ACP Re, Ltd; subscribing reinsurers",MK Re|ACP Re|Reinsurers
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,hours.named_windstorm,Event & Hours Clauses,Named Windstorm / Hurricane Hours Clause,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,hours.earthquake,Event & Hours Clauses,Earthquake / Seaquake Hours Clause,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,loss_occurrence.definition,Event & Hours Clauses,Loss Occurrence / Ultimate Net Loss Basis,Losses Incurred = Net Losses & LAE paid + ceded & IBNR reserves + period change,Losses Incurred|IBNR
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,financial.lae_and_cash_loss,Financial & Loss Rules,LAE Treatment & Cash Loss Threshold,Ceding commission includes ULAE; excludes ALAE,LAE|unallocated|allocated
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,inuring_and_exclusions,Inuring & Exclusions,Inuring Reinsurances & Key Exclusions,NULL,
+EX-10.5.pdf,VALID_REINSURANCE_CONTRACT,endorsements.summary,Endorsements & Overrides,Endorsement / Addendum Amendments,"Addendum No. 1 revises Art IV (50% retention), Art VII (32% sliding commission), Art XII (Losses Incurred), & MK Re -> ACP Re",Addendum|50%|32.0%|ACP Re
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,contract.umr,Identification,Unique Market Reference (UMR),NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,contract.reference,Identification,Contract Reference Number,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,contract.reinsured,Identification,Reinsured Entities / Cedant,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,contract.type,Identification,Contract Type & Coverage Basis,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,contract.period,Identification,Policy Period / Effective Date,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,contract.currency,Identification,Contract Currency,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,contract.broker,Identification,Placing Broker / Intermediary,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,contract.governing_law,Identification,Governing Law & Arbitration Forum,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,coverage.layer_1_or_sec_a,Coverage & Layers,Layer 1 / Section A Retention & Limit,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,coverage.layer_2_or_sec_b,Coverage & Layers,Layer 2 / Section B Retention & Limit,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,coverage.layer_3_or_sec_c,Coverage & Layers,Layer 3 / Section C Retention & Limit,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,coverage.layer_4_plus,Coverage & Layers,Layer 4+ / Higher Layers Retention & Limit,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,coverage.aggregate_deductible,Coverage & Layers,Annual Aggregate Deductible (AAD),NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,quota_share.cession_pct,Quota Share & Commission,Quota Share Cession / Net Retention %,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,quota_share.ceding_commission,Quota Share & Commission,Ceding Commission / Sliding Scale,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,reinstatements.terms,Reinstatements & Premium,Reinstatements Count & Rate,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,reinstatements.premium_basis,Reinstatements & Premium,Reinstatement Premium Calculation Basis,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,premium.deposit_minimum,Reinstatements & Premium,Deposit / Minimum / Subject Premium,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,programme.order_and_security,Participation & Security,Programme Order % & Subscribing Security,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,hours.named_windstorm,Event & Hours Clauses,Named Windstorm / Hurricane Hours Clause,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,hours.earthquake,Event & Hours Clauses,Earthquake / Seaquake Hours Clause,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,loss_occurrence.definition,Event & Hours Clauses,Loss Occurrence / Ultimate Net Loss Basis,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,financial.lae_and_cash_loss,Financial & Loss Rules,LAE Treatment & Cash Loss Threshold,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,inuring_and_exclusions,Inuring & Exclusions,Inuring Reinsurances & Key Exclusions,NULL,
+SEC_EDGAR_a2171731zs-1a.pdf,NON_REINSURANCE_DOCUMENT,endorsements.summary,Endorsements & Overrides,Endorsement / Addendum Amendments,NULL,
