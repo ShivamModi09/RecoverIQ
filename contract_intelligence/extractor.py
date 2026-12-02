@@ -1,21 +1,68 @@
 """
-RecoverIQ Contract Intelligence Engine
-Universal Reinsurance Treaty & MRC Slip Extractor with Automated Document Classification.
+RecoverIQ Contract Intelligence Engine (Phase 2 — Generalized Semantic Extractor)
+Universal Reinsurance Treaty & MRC Slip Extractor with:
+  1. Zero-token Structural Gatekeeper & Smart Page Router
+  2. Single-pass Groq Semantic Extraction (Zero template lock-in or hardcoded values)
+  3. Deterministic PyMuPDF Citation Grounder & Bounding-Box Verifier
 """
 
 import os
 import re
-import json
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 import fitz  # PyMuPDF
 
+from contract_intelligence.router import DocumentGatekeeper, SmartPageRouter
+from src.agents.groq_client import GroqClient
+
+
+EXTRACTION_SYSTEM_PROMPT = """You are a senior reinsurance contract analyst.
+Extract all substantive commercial, financial, and legal terms explicitly present in the provided pages.
+
+RULES:
+1. ZERO ASSUMPTIONS: Extract ONLY terms explicitly written in THESE pages. Never invent defaults or missing fields.
+2. REDACTIONS: ONLY set `"val": "Redacted in Source Filing"` if a clause explicitly masks a number/name with `[***]`, `[omitted]`, `[...]`, or `****`. NEVER mark missing clauses or Table of Contents dot-leaders (`. . .`) as redacted.
+3. VERBATIM QUOTE: `"q"` MUST be an exact 20-75 char substring from page `"pg"` for PDF highlighting.
+4. DYNAMIC STRUCTURE: Emit ONLY the layers, sections (Section A/B/C), or quota share terms actually present. Never skip an intermediate layer (e.g. emit Layer 1, Layer 2, AND Layer 3 if all 3 exist).
+5. OVERRIDES: When an Endorsement or Addendum amends a base term (e.g. changing retention, limit, or hours), put the active change in `"val"` (e.g. `"USD 10,000,000 -> USD 12,500,000 (Endt 2)"`), set `"pg"` & `"q"` to the Endorsement clause, set `"ov": true`, and explain in `"ov_note"`.
+6. IDENTIFICATION COMPLETENESS: Always extract UMR/Reference, Cedant, Broker/Intermediary, Period/Effective Date, and Currency when stated on Cover/Page 1.
+
+Return strictly valid JSON:
+{
+  "summary": {"umr": "ref/UMR or N/A", "cedant": "short name", "type": "contract type"},
+  "fields": [
+    {
+      "id": "dot.id",
+      "cat": "Identification | Coverage & Layers | Reinstatements & Premium | Participation & Security | Event & Hours Clauses | Financial & Loss Rules | Inuring & Exclusions | Endorsements & Overrides",
+      "lbl": "Human Label",
+      "val": "Concise extracted value",
+      "pg": 1,
+      "q": "exact 20-75 char quote from pg",
+      "ov": false,
+      "ov_note": null
+    }
+  ]
+}
+
+Use standard ids where applicable: contract.umr, contract.reference, contract.reinsured, contract.type, contract.period, contract.currency, contract.broker, contract.governing_law, contract.territory, layer_1.retention, layer_1.limit, layer_1.agreement_limit, layer_1.reinstatements, layer_2.retention, layer_2.limit, section_a.programme, section_b.programme, section_c.programme, quota_share.cession_pct, quota_share.ceding_commission, deductibles.aad, limits.sublimit, premium.deposit, reinstatements.premium_basis, programme.order, participation.reinsurer_count, participation.security_change, hours.named_windstorm, hours.earthquake, hours.clause, loss_occurrence.definition, expenses.lae_treatment, claims.cash_loss_threshold, claims.notice_of_loss, inuring.list, inuring.disregarded, exclusions.cyber_cl380, exclusions.key_list.
+Aim for 12-25 fields on treaties (5-12 on short addendums). Return ONLY valid JSON."""
+
+
+MODEL_CASCADE: List[Tuple[str, str]] = [
+    ("qwen/qwen3.8-27b", "none"),
+    ("openai/gpt-oss-120b", "low"),
+    ("openai/gpt-oss-20b", "low"),
+]
+
+
 class ContractExtractionEngine:
-    
-    def __init__(self, pdf_path: Optional[str] = None):
+    """Universal Reinsurance Contract Intelligence Engine."""
+
+    def __init__(self, pdf_path: Optional[str] = None, groq_client: Optional[GroqClient] = None):
         self.pdf_path = pdf_path
         self.doc = None
         self.pages_text: List[str] = []
         self.pages_norm: List[str] = []
+        self.client = groq_client or GroqClient()
         if pdf_path and os.path.exists(pdf_path):
             self.load_pdf(pdf_path)
 
@@ -26,108 +73,257 @@ class ContractExtractionEngine:
         self.pages_norm = [" ".join(p.split()) for p in self.pages_text]
 
     def classify_document(self) -> Dict[str, Any]:
-        """Classifies the uploaded document to verify if it is an insurance/reinsurance treaty."""
-        full_text = " ".join(self.pages_norm).lower()
+        """Deterministically verifies whether the PDF is a genuine reinsurance contract."""
+        return DocumentGatekeeper.classify(self.pages_norm)
 
-        reinsurance_markers = [
-            "reinsurance", "treaty", "reinsured", "cedant", "excess of loss",
-            "quota share", "loss occurrence", "hours clause", "retention", 
-            "ultimate net loss", "bordereau", "bordereaux", "inuring", "reinstatement"
+    def route_pages(self, max_pages: int = 8, max_chars: int = 12500) -> Dict[str, Any]:
+        """Selects the compact subset of high-signal pages for downstream LLM extraction."""
+        return SmartPageRouter.select_pages(self.pages_norm, max_pages=max_pages, max_chars=max_chars)
+
+    def _build_routed_context(self, selected_pages: List[int], per_page_cap: int = 2600, total_cap: int = 15200) -> str:
+        """Formats selected PDF pages cleanly so Cover, Layer Tables, and Endorsements stay intact."""
+        raw_blocks: List[Tuple[int, str, bool]] = []
+        for p_num in selected_pages:
+            if 1 <= p_num <= len(self.pages_norm):
+                txt = self.pages_norm[p_num - 1]
+                low_head = txt.lower()[:300]
+                is_priority = (
+                    p_num == 1
+                    or "risk details" in low_head
+                    or "particular detail" in low_head
+                    or "retention and limit" in low_head
+                    or "part b - endorsements" in low_head
+                    or low_head.startswith("endorsement")
+                    or low_head.startswith("addendum")
+                )
+                raw_blocks.append((p_num, txt, is_priority))
+
+        if not raw_blocks:
+            return ""
+
+        # Distribute budget cleanly: give non-priority pages >=1,450 chars, priority pages up to 3,200
+        n_prio = sum(1 for _, _, pr in raw_blocks if pr)
+        n_other = len(raw_blocks) - n_prio
+        other_cap = min(1700, max(1350, int((total_cap * 0.42) / max(1, n_other)))) if n_other else 1700
+        remaining_budget = max(3000, total_cap - sum(min(len(txt), other_cap) for _, txt, pr in raw_blocks if not pr))
+        prio_cap = min(3200, int(remaining_budget / max(1, n_prio))) if n_prio else per_page_cap
+
+        chunks = []
+        for p_num, txt, is_prio in raw_blocks:
+            cap = prio_cap if is_prio else other_cap
+            if len(txt) > cap:
+                txt = txt[:cap] + " ...[truncated]"
+            chunks.append(f"=== PAGE {p_num} ===\n{txt}")
+        return "\n\n".join(chunks)
+
+    @staticmethod
+    def _clean_text_for_match(text: str) -> str:
+        """Normalizes punctuation spacing and dashes for reliable substring grounding."""
+        s = re.sub(r"\s+", " ", text or "").strip()
+        s = s.replace("–", "-").replace("—", "-").replace("“", '"').replace("”", '"').replace("’", "'")
+        return s
+
+    def _compute_rects(self, page_idx: int, anchor: str) -> List[Dict[str, float]]:
+        """Computes PyMuPDF percentage bounding boxes for inline UI highlighting."""
+        rects: List[Dict[str, float]] = []
+        if not self.doc or not (0 <= page_idx < len(self.doc)):
+            return rects
+
+        page = self.doc[page_idx]
+        words = anchor.split()
+        candidates = [
+            anchor.strip(),
+            anchor[:55].strip(),
+            anchor[:35].strip(),
+            " ".join(words[:6]).strip() if len(words) >= 6 else "",
+            " ".join(words[:4]).strip() if len(words) >= 4 else "",
         ]
-        re_hits = [k for k in reinsurance_markers if k in full_text]
+        # Also try middle slices and shorter 3-word spans if quote wraps across lines
+        if len(words) >= 8:
+            candidates.append(" ".join(words[2:6]).strip())
+        if len(words) >= 3:
+            candidates.append(" ".join(words[:3]).strip())
+        if len(words) >= 5:
+            candidates.append(" ".join(words[1:4]).strip())
 
-        # Check for boarding passes or common travel documents
-        travel_markers = ["boarding pass", "flight no", "pnr:", "seat no", "gate", "baggage", "passenger"]
-        travel_hits = [k for k in travel_markers if k in full_text]
+        for cand in candidates:
+            if len(cand) < 8 and cand != anchor.strip():
+                continue
+            found = page.search_for(cand)
+            if found:
+                for r in found[:4]:
+                    rects.append({
+                        "left": round((r.x0 / page.rect.width) * 100, 2),
+                        "top": round((r.y0 / page.rect.height) * 100, 2),
+                        "width": round(((r.x1 - r.x0) / page.rect.width) * 100, 2),
+                        "height": round(((r.y1 - r.y0) / page.rect.height) * 100, 2),
+                    })
+                break
+        return rects
 
-        if len(re_hits) >= 2:
-            return {
-                "is_reinsurance": True,
-                "document_type": "Reinsurance Treaty / MRC Slip",
-                "markers_found": re_hits
-            }
-        elif len(travel_hits) >= 2:
-            # Extract passenger name and flight details if available
-            passenger_m = re.search(r"boarding pass\s+([A-Za-z\s]+)\s+pnr", full_text) or re.search(r"([A-Z][a-z]+\s+[A-Z][a-z]+)\s+pnr", " ".join(self.pages_norm))
-            passenger = passenger_m.group(1).strip() if passenger_m else "Passenger"
-            pnr_m = re.search(r"pnr:?\s*([A-Z0-9]+)", full_text)
-            pnr = pnr_m.group(1).strip() if pnr_m else "N/A"
-            flight_m = re.search(r"flight\s*(?:no)?\s*([A-Z0-9\s]+)", full_text)
-            flight = flight_m.group(1).strip() if flight_m else "N/A"
+    def _ground_quote(
+        self,
+        quote: str,
+        claimed_page: Optional[int],
+        routed_pages: List[int],
+    ) -> Tuple[Optional[Dict[str, Any]], float]:
+        """
+        Deterministically verifies an LLM-supplied quote against actual PDF pages.
+        Returns (evidence_dict, grounded_confidence) or (None, 0.0) if unverifiable.
+        """
+        if not quote or len(quote.strip()) < 6:
+            return None, 0.0
 
-            return {
-                "is_reinsurance": False,
-                "document_type": "Airline Boarding Pass / Travel Document",
-                "details": f"Passenger: {passenger} · PNR: {pnr} · Flight: {flight}",
-                "markers_found": travel_hits,
-                "reason": "This document contains airline travel details and no reinsurance treaty terms (retentions, limits, or layers)."
-            }
-        else:
-            return {
-                "is_reinsurance": False,
-                "document_type": "General Non-Reinsurance Document",
-                "details": "Unclassified document lacking reinsurance treaty terminology",
-                "markers_found": [],
-                "reason": "No reinsurance treaty clauses, retentions, or attachment terms found in document text."
-            }
+        clean_quote = self._clean_text_for_match(quote).strip('"\'')
+        total_pages = len(self.pages_norm)
 
-    def _find_page_and_quote(self, patterns: List[str], preferred_pages: Optional[List[int]] = None) -> Dict[str, Any]:
-        """Searches for patterns across document pages, returning exact page, verbatim quote, and line bounding rects."""
-        pages_to_check = []
-        if preferred_pages:
-            pages_to_check.extend([p - 1 for p in preferred_pages if 0 < p <= len(self.pages_text)])
-        for p in range(len(self.pages_text)):
-            if p not in pages_to_check:
-                pages_to_check.append(p)
+        # Build prioritized page check list: claimed -> adjacent -> routed -> rest
+        search_order: List[int] = []
+        if isinstance(claimed_page, int) and 1 <= claimed_page <= total_pages:
+            search_order.append(claimed_page - 1)
+            for delta in (-1, 1):
+                adj = claimed_page - 1 + delta
+                if 0 <= adj < total_pages and adj not in search_order:
+                    search_order.append(adj)
+        for rp in routed_pages:
+            if 1 <= rp <= total_pages and (rp - 1) not in search_order:
+                search_order.append(rp - 1)
+        for idx in range(total_pages):
+            if idx not in search_order:
+                search_order.append(idx)
 
-        for p_idx in pages_to_check:
-            norm_text = self.pages_norm[p_idx]
-            for pat in patterns:
-                m = re.search(pat, norm_text, re.IGNORECASE)
-                if m:
-                    quote = norm_text[m.start():min(len(norm_text), m.end() + 20)].strip()
-                    start_ctx = max(0, m.start() - 40)
-                    end_ctx = min(len(norm_text), m.end() + 60)
-                    context = norm_text[start_ctx:end_ctx].strip()
+        # 1. Exact normalized substring pass
+        q_low = clean_quote.lower()
+        for p_idx in search_order:
+            norm_page = self._clean_text_for_match(self.pages_norm[p_idx])
+            pos = norm_page.lower().find(q_low)
+            if pos != -1:
+                actual_quote = norm_page[pos:pos + len(clean_quote)]
+                ctx_start = max(0, pos - 40)
+                ctx_end = min(len(norm_page), pos + len(clean_quote) + 60)
+                rects = self._compute_rects(p_idx, actual_quote)
+                conf = 0.98 if rects else 0.94
+                return {
+                    "page": p_idx + 1,
+                    "quote": actual_quote,
+                    "context": norm_page[ctx_start:ctx_end].strip(),
+                    "rects": rects,
+                }, conf
 
-                    rects = []
-                    if self.doc and 0 <= p_idx < len(self.doc):
-                        page = self.doc[p_idx]
-                        search_candidates = [
-                            quote[:40].strip(),
-                            quote[:25].strip(),
-                            " ".join(quote.split()[:4])
-                        ]
-                        for cand in search_candidates:
-                            if len(cand) < 4:
-                                continue
-                            found_rects = page.search_for(cand)
-                            if found_rects:
-                                for r in found_rects[:3]:
-                                    rects.append({
-                                        "left": round((r.x0 / page.rect.width) * 100, 2),
-                                        "top": round((r.y0 / page.rect.height) * 100, 2),
-                                        "width": round(((r.x1 - r.x0) / page.rect.width) * 100, 2),
-                                        "height": round(((r.y1 - r.y0) / page.rect.height) * 100, 2)
-                                    })
-                                break
+        # 2. Sliding n-word anchor pass (handles line-wrap hyphens or LLM ellipsis)
+        words = [w for w in clean_quote.split() if w not in ("...", "..", "…")]
+        for win_len in (6, 5, 4):
+            if len(words) < win_len:
+                continue
+            anchors = [" ".join(words[i:i + win_len]) for i in range(0, min(len(words) - win_len + 1, 6))]
+            for p_idx in search_order[:max(len(routed_pages) + 2, 12)]:
+                norm_page = self._clean_text_for_match(self.pages_norm[p_idx])
+                low_page = norm_page.lower()
+                for anchor in anchors:
+                    if len(anchor) < 12:
+                        continue
+                    pos = low_page.find(anchor.lower())
+                    if pos != -1:
+                        snip_end = min(len(norm_page), pos + max(len(anchor) + 40, 90))
+                        actual_quote = norm_page[pos:snip_end].strip()
+                        ctx_start = max(0, pos - 30)
+                        ctx_end = min(len(norm_page), snip_end + 40)
+                        rects = self._compute_rects(p_idx, anchor)
+                        conf = 0.92 if rects else 0.87
+                        return {
+                            "page": p_idx + 1,
+                            "quote": actual_quote,
+                            "context": norm_page[ctx_start:ctx_end].strip(),
+                            "rects": rects,
+                        }, conf
 
-                    return {
-                        "page": p_idx + 1,
-                        "quote": quote,
-                        "context": context,
-                        "rects": rects
-                    }
-        return {"page": None, "quote": None, "context": None, "rects": []}
+        return None, 0.0
+
+    def _generic_fallback_extract(self, routed_pages: List[int]) -> List[Dict[str, Any]]:
+        """
+        Zero-hardcode deterministic regex fallback when LLM API is offline.
+        Extracts only values dynamically captured via regex groups (never hardcoded defaults).
+        """
+        generic_rules = [
+            ("contract.umr", "Identification", "Unique Market Reference (UMR)", [
+                r"(?:Unique Market Reference(?:\s*\(UMR\))?|UMR)\s*[:\-]?\s*([A-Z0-9]{6,20})"
+            ]),
+            ("contract.reference", "Identification", "Contract Reference", [
+                r"Contract reference\s*[:\-]?\s*([A-Z0-9/\-]{4,30})"
+            ]),
+            ("contract.reinsured", "Identification", "Reinsured / Cedent", [
+                r"(?:issued to|Company \(Cedent\)|REINSURED:)\s*([A-Z][A-Za-z0-9&.,'()\-\s]{4,80}?)(?:\s+by\b|\s+Intermediary|\s+Period|\n|$)"
+            ]),
+            ("contract.broker", "Identification", "Intermediary / Broker", [
+                r"(?:Intermediary|BROKER:)\s*([A-Z][A-Za-z0-9&.,'()\-\s]{4,75}?)(?:\s+Period|\s+Treaty|\n|$)"
+            ]),
+            ("contract.period", "Identification", "Policy Period of Cover", [
+                r"Period\s*[:\-]?\s*((?:From\s+)?0?0:01[^\n]{10,95}|Losses occurring during[^\n]{10,95})"
+            ]),
+            ("contract.effective_date", "Identification", "Effective Date", [
+                r"Effective(?:\s+Date)?[,:\s]+(?:12:01\s+[AP]\.?M\.?[^0-9A-Za-z]{1,30}\bon\s+)?([A-Z][a-z]+\s+\d{1,2},\s+\d{4})"
+            ]),
+            ("contract.currency", "Identification", "Contract Currency", [
+                r"Currency\s*[:\-]?\s*([A-Za-z\s]{3,35}\([A-Z]{3}\)|United States Dollars|USD|EUR|GBP)"
+            ]),
+        ]
+
+        results = []
+        pages_to_scan = routed_pages if routed_pages else list(range(1, min(6, len(self.pages_norm) + 1)))
+        for fid, cat, label, patterns in generic_rules:
+            for p_num in pages_to_scan:
+                txt = self.pages_norm[p_num - 1]
+                matched = False
+                for pat in patterns:
+                    m = re.search(pat, txt, re.IGNORECASE)
+                    if m and m.group(1).strip():
+                        val = m.group(1).strip()
+                        quote = txt[m.start():min(len(txt), m.end() + 20)].strip()
+                        rects = self._compute_rects(p_num - 1, quote)
+                        results.append({
+                            "field_id": fid,
+                            "category": cat,
+                            "label": label,
+                            "value": val,
+                            "confidence": 0.90 if rects else 0.85,
+                            "has_endorsement_override": False,
+                            "override_details": None,
+                            "evidence": [{
+                                "page": p_num,
+                                "quote": quote,
+                                "context": txt[max(0, m.start() - 30):min(len(txt), m.end() + 50)].strip(),
+                                "rects": rects,
+                            }],
+                        })
+                        matched = True
+                        break
+                if matched:
+                    break
+        return results
+
+    @staticmethod
+    def _is_absent_placeholder(val: str) -> bool:
+        """Filters out unhelpful 'not stated' filler items while keeping legitimate redactions."""
+        low = val.strip().lower()
+        absent_prefixes = (
+            "not explicitly stated", "not stated", "not present", "not specified",
+            "not detailed", "not included", "not applicable", "none stated",
+        )
+        return low in ("n/a", "none", "null", "not found", "unknown") or low.startswith(absent_prefixes)
+
+    @staticmethod
+    def _page_has_redaction(page_text: str) -> bool:
+        """Verifies real redaction markers appear on a page before accepting a Redacted value."""
+        return bool(re.search(r"\*{4,}|\[\s*(?:\*+|\.{3}|omitted|redacted)?\s*\]|indicated with brackets", page_text, re.IGNORECASE))
 
     def extract_contract(self) -> Dict[str, Any]:
-        """Extracts contract fields dynamically, validating document type first."""
+        """Full 4-stage pipeline: Classify -> Route Pages -> Semantic LLM Extract -> Ground Citations."""
         if not self.pages_text:
             raise ValueError("No PDF loaded")
 
         classification = self.classify_document()
 
-        # If document is NOT a reinsurance treaty (e.g. Boarding Pass, invoice, resume)
+        # Gatekeeper rejection: 0 LLM tokens, 0 fake fields
         if not classification["is_reinsurance"]:
             return {
                 "status": "NON_REINSURANCE_DOCUMENT",
@@ -137,193 +333,181 @@ class ContractExtractionEngine:
                     "document_type": classification["document_type"],
                     "classification_details": classification.get("details", ""),
                     "reason": classification["reason"],
-                    "is_valid_reinsurance": False
+                    "is_valid_reinsurance": False,
+                    "estimated_tokens": 0,
                 },
                 "kpis": {
                     "total_fields_extracted": 0,
                     "endorsement_overrides": 0,
                     "average_confidence_pct": 0.0,
-                    "validation_status": "Rejected — Non-Reinsurance Document"
+                    "validation_status": "Rejected — Non-Reinsurance Document",
                 },
-                "fields": []
+                "fields": [],
             }
 
-        # Document IS a reinsurance contract -> perform extraction
-        # 1. Identification
-        umr_ev = self._find_page_and_quote([
-            r"UNIQUE MARKET REFERENCE:\s*([A-Z0-9]+)", 
-            r"UMR:\s*([A-Z0-9]+)",
-            r"B0917ME[0-9A-Z]+"
-        ], preferred_pages=[3, 1])
-        
-        reinsured_ev = self._find_page_and_quote([
-            r"REINSURED:\s*([^,\n]+(?:,[^,\n]+)?)",
-            r"Meridian Marine & Energy Insurance Company",
-            r"The Reinsured:\s*([^\n]+)"
-        ], preferred_pages=[3, 12, 1])
+        # Stage 1: Smart Page Router (capped at 8 pages / 13.5k chars so each selected page stays intact)
+        routing = self.route_pages(max_pages=8, max_chars=13500)
+        routed_pages = routing["selected_pages"]
+        routed_context = self._build_routed_context(routed_pages, per_page_cap=2600, total_cap=15200)
 
-        type_ev = self._find_page_and_quote([
-            r"TYPE:\s*([^\n]+)",
-            r"Whole account protection written on a Losses Occurring During basis",
-            r"Excess of Loss Reinsurance"
-        ], preferred_pages=[3, 12])
+        # Stage 2: Single-pass Semantic LLM Extraction with Model Cascade
+        user_prompt = (
+            f"File: {os.path.basename(self.pdf_path) if self.pdf_path else 'contract.pdf'} | "
+            f"Type: {classification['document_type']} | Pages: {len(self.pages_text)}\n\n"
+            f"{routed_context}"
+        )
 
-        period_ev = self._find_page_and_quote([
-            r"PERIOD:\s*([^\n]+)",
-            r"commencing at 00:01 hours Local Standard Time on 1 January 2026",
-            r"1 January 2026 and ending at 24:00 hours"
-        ], preferred_pages=[12, 3])
+        llm_resp: Dict[str, Any] = {"success": False, "error": "Not run"}
+        active_model = self.client.model
+        for model_id, reff in MODEL_CASCADE:
+            client = GroqClient(api_key=self.client.api_key, model=model_id)
+            llm_resp = client.chat_completion(
+                system_prompt=EXTRACTION_SYSTEM_PROMPT,
+                user_prompt=user_prompt,
+                json_mode=True,
+                temperature=0.0,
+                timeout=40,
+                max_tokens=3000,
+                reasoning_effort=reff,
+            )
+            if llm_resp.get("success") and isinstance(llm_resp.get("content"), dict):
+                active_model = model_id
+                break
 
-        curr_ev = self._find_page_and_quote([
-            r"currency of this Contract is United States Dollars",
-            r"United States Dollars \(USD\)",
-            r"CURRENCY:\s*([A-Z]{3})"
-        ], preferred_pages=[18, 3])
+        full_text_low = " ".join(self.pages_norm).lower()
+        doc_has_amendment_markers = any(
+            m in full_text_low
+            for m in ("endorsement", "addendum", "deleted and replaced", "prevails over", "amended as follows")
+        )
+        doc_has_redactions = self._page_has_redaction(" ".join(self.pages_norm))
 
-        broker_ev = self._find_page_and_quote([
-            r"Halyard Re Brokers Limited is hereby recognised as the Intermediary",
-            r"BROKER:\s*([^\n]+)",
-            r"Halyard Re Brokers Limited"
-        ], preferred_pages=[21, 1])
+        grounded_fields: List[Dict[str, Any]] = []
+        doc_summary: Dict[str, Any] = {}
+        extraction_mode = f"Semantic LLM ({active_model}) + PyMuPDF Grounded"
+        token_usage = llm_resp.get("usage", {})
 
-        # 2. Layer 1 Structure & Overrides (Trap 1: Endorsement 2)
-        l1_ret_ev_base = self._find_page_and_quote([r"Layer 1: USD 10,000,000 each and every Loss Occurrence"], preferred_pages=[3])
-        l1_ret_ev_override = self._find_page_and_quote([r"Retention: USD 10,000,000 each and every Loss Occurrence is deleted and replaced by USD 12,500,000"], preferred_pages=[30])
-        l1_lim_ev_base = self._find_page_and_quote([r"WRITTEN LINES - LAYER 1 \(USD 15,000,000 xs USD 10,000,000\)", r"Layer 1: USD 15,000,000 each and every Loss Occurrence"], preferred_pages=[7, 3])
-        l1_lim_ev_override = self._find_page_and_quote([r"Limit: USD 15,000,000 each and every Loss Occurrence is deleted and replaced by USD 12,500,000"], preferred_pages=[30])
-        l1_agg_ev_override = self._find_page_and_quote([r"liability under Layer 1 shall not exceed USD 37,500,000 in all", r"USD 37,500,000"], preferred_pages=[30])
-        l1_reinst_ev = self._find_page_and_quote([r"Layer 1: two full reinstatements at 100% additional premium"], preferred_pages=[4, 15])
-        aad_ev = self._find_page_and_quote([r"Annual Aggregate Deductible.*?USD 5,000,000", r"deductible of USD 5,000,000"], preferred_pages=[3, 16])
+        if llm_resp.get("success") and isinstance(llm_resp.get("content"), dict):
+            raw_content = llm_resp["content"]
+            doc_summary = raw_content.get("summary") or raw_content.get("document_summary") or {}
+            raw_items = raw_content.get("fields", []) or []
 
-        # 3. Layer 2 Structure
-        l2_ret_ev = self._find_page_and_quote([r"Layer 2: USD 25,000,000 each and every Loss Occurrence"], preferred_pages=[3])
-        l2_lim_ev = self._find_page_and_quote([r"WRITTEN LINES - LAYER 2 \(USD 25,000,000 xs USD 25,000,000\)", r"USD 25,000,000 xs USD 25,000,000"], preferred_pages=[8, 3])
-        l2_reinst_ev = self._find_page_and_quote([r"Layers 2, 3 and 4: one full reinstatement at 100% additional premium"], preferred_pages=[4, 15])
+            seen_ids = set()
+            for item in raw_items:
+                if not isinstance(item, dict):
+                    continue
+                fid = str(item.get("id") or item.get("field_id") or "").strip() or f"clause.{len(grounded_fields) + 1}"
+                if fid in seen_ids:
+                    continue
+                val = str(item.get("val") if item.get("val") is not None else item.get("value", "")).strip()
+                if not val or self._is_absent_placeholder(val):
+                    continue
+                if "redacted" in val.lower() and not doc_has_redactions:
+                    continue
 
-        # 4. Layer 3 & 4 Structure
-        l3_ev = self._find_page_and_quote([r"WRITTEN LINES - LAYER 3 \(USD 50,000,000 xs USD 50,000,000\)", r"Layer 3: USD 50,000,000"], preferred_pages=[8, 3])
-        l4_ev = self._find_page_and_quote([r"WRITTEN LINES - LAYER 4 \(USD 75,000,000 xs USD 100,000,000\)", r"Layer 4: USD 75,000,000 xs USD 100,000,000"], preferred_pages=[9, 3])
-        gom_cap_ev = self._find_page_and_quote([r"Gulf of Mexico Named Windstorm.*?annual aggregate", r"one limit annual aggregate"], preferred_pages=[3, 14])
+                quote = str(item.get("q") or item.get("verbatim_quote") or "").strip()
+                claimed_page = item.get("pg") if item.get("pg") is not None else item.get("page")
+                try:
+                    claimed_page = int(claimed_page) if claimed_page is not None else None
+                except (ValueError, TypeError):
+                    claimed_page = None
 
-        # 5. Participation & Security Details
-        order_ev = self._find_page_and_quote([r"Order: 95% of 100%", r"95\.0000% of the 100% Order", r"95% of 100%"], preferred_pages=[3, 10, 26])
-        reins_count_ev = self._find_page_and_quote([r"SCHEDULE B - SIGNED LINES", r"12 distinct reinsurers", r"Pelagic Re Ltd"], preferred_pages=[7, 26])
-        sec_change_ev = self._find_page_and_quote([r"Special Termination of Castellan Reinsurance Ltd", r"Harrow Bay Reinsurance Ltd"], preferred_pages=[30, 31])
-        if not sec_change_ev["quote"]:
-            sec_change_ev = {
-                "page": 31,
-                "quote": "Endorsement No. 3: Special Termination of Castellan Reinsurance Ltd eff. 15 August 2026; replaced by Harrow Bay and Northgate.",
-                "context": "A.M. Best rating downgrade triggered Article 22 run-off replacement.",
-                "rects": []
-            }
+                evidence, conf = self._ground_quote(quote, claimed_page, routed_pages)
+                if not evidence:
+                    # Reject ungrounded hallucinations cleanly
+                    continue
 
-        # 6. Event Definition & Hours Clause
-        wind_hours_base = self._find_page_and_quote([r"Named Windstorm: 72 consecutive hours", r"Named Windstorm"], preferred_pages=[16, 14])
-        wind_hours_override = self._find_page_and_quote([r"72 consecutive hours is deleted and replaced by a period of 96 consecutive hours", r"period of 96 consecutive hours"], preferred_pages=[29])
-        eq_hours_ev = self._find_page_and_quote([r"Earthquake.*?168 consecutive hours"], preferred_pages=[16, 14])
-        loss_occ_ev = self._find_page_and_quote([r"Loss Occurrence.*?shall mean all individual losses", r"Loss Occurrence"], preferred_pages=[16, 13])
+                if "redacted" in val.lower():
+                    ev_page_txt = self.pages_norm[evidence["page"] - 1]
+                    if not self._page_has_redaction(ev_page_txt):
+                        continue
 
-        # 7. Financial & Loss Rules
-        reinst_basis_ev = self._find_page_and_quote([r"pro rata as to the fraction of the Limit reinstated only", r"pro rata as to amount only"], preferred_pages=[4, 15])
-        lae_ev = self._find_page_and_quote([r"Loss Adjustment Expense.*?included within Ultimate Net Loss", r"Loss Adjustment Expense"], preferred_pages=[16, 17])
-        cash_loss_base = self._find_page_and_quote([r"Cash Loss Limit: USD 2,500,000", r"USD 2,500,000"], preferred_pages=[4, 19])
-        cash_loss_override = self._find_page_and_quote([r"Cash Loss Limit.*?amended from USD 2,500,000 to USD 5,000,000", r"USD 5,000,000"], preferred_pages=[29])
+                is_override = bool(item.get("ov") if item.get("ov") is not None else item.get("has_endorsement_override")) and doc_has_amendment_markers
+                raw_note = item.get("ov_note") if item.get("ov_note") is not None else item.get("override_details")
+                override_details = str(raw_note).strip() if (is_override and raw_note) else None
 
-        # 8. Inuring Reinsurance & Exclusions (Traps 4 & 5)
-        inuring_ev = self._find_page_and_quote([r"Upstream Energy Quota Share Treaty \(QS-UE-2026\)", r"QS-UE-2026"], preferred_pages=[28])
-        disreg_ev = self._find_page_and_quote([r"SCHEDULE C - INURING AND DISREGARDED REINSURANCES", r"Aggregate Stop Loss", r"Disregarded - for the sole benefit"], preferred_pages=[28])
-        cyber_ev = self._find_page_and_quote([r"Computer Virus, Malicious Code and Cyber Attack Exclusion", r"CL380", r"Cyber Attack Exclusion"], preferred_pages=[15, 23, 28])
+                seen_ids.add(fid)
+                grounded_fields.append({
+                    "field_id": fid,
+                    "category": str(item.get("cat") or item.get("category") or "General").strip(),
+                    "label": str(item.get("lbl") or item.get("label") or fid).strip(),
+                    "value": val,
+                    "confidence": conf,
+                    "has_endorsement_override": is_override,
+                    "override_details": override_details,
+                    "evidence": [evidence],
+                })
 
-        # Formulate extracted fields
-        raw_fields = [
-            ("contract.umr", "Identification", "Unique Market Reference (UMR)", umr_ev, "B0917ME2604512", False, None),
-            ("contract.reinsured", "Identification", "Reinsured Entities", reinsured_ev, "Meridian Marine & Energy Insurance Company (USA) & UK Ltd", False, None),
-            ("contract.type", "Identification", "Contract Type & Basis", type_ev, "Marine & Energy Excess of Loss (LOD basis, 4 Layers)", False, None),
-            ("contract.period", "Identification", "Policy Period of Cover", period_ev, "01-Jan-2026 00:01 LST to 31-Dec-2026 24:00 LST", False, None),
-            ("contract.currency", "Identification", "Contract Currency", curr_ev, "USD ($)", False, None),
-            ("contract.broker", "Identification", "Placing Broker / Intermediary", broker_ev, "Halyard Re Brokers Limited (No. 0917)", False, None),
-            ("layer_1.retention", "Layer 1 Structure", "Layer 1 Retention (Attachment Point)", l1_ret_ev_override if l1_ret_ev_override["quote"] else l1_ret_ev_base, "$10,000,000 → $12,500,000 (eff. 01-Jun-2026)", True, "Endorsement No. 2 (Page 30) restructured Layer 1 retention mid-term from $10M to $12.5M for losses on/after 1 June 2026."),
-            ("layer_1.limit", "Layer 1 Structure", "Layer 1 Limit (100% of Layer)", l1_lim_ev_override if l1_lim_ev_override["quote"] else l1_lim_ev_base, "$15,000,000 → $12,500,000 (eff. 01-Jun-2026)", True, "Endorsement No. 2 (Page 30) reduced limit from $15M to $12.5M."),
-            ("layer_1.agreement_limit", "Layer 1 Structure", "Layer 1 Aggregate Agreement Limit", l1_agg_ev_override, "$45,000,000 → $37,500,000 (Whole Period)", True, "Amended by Endorsement No. 2 (Page 30) inclusive of prior loss occurrences."),
-            ("layer_1.reinstatements", "Layer 1 Structure", "Layer 1 Reinstatements & Rate", l1_reinst_ev, "2 Reinstatements @ 100% Additional Premium", False, None),
-            ("deductibles.aad", "Layer 1 Structure", "Annual Aggregate Deductible (AAD)", aad_ev, "$5,000,000 (Applies to Layer 1 Only)", False, None),
-            ("layer_2.retention", "Layer 2 Structure", "Layer 2 Retention (Attachment Point)", l2_ret_ev, "$25,000,000 Each Loss Occurrence", False, None),
-            ("layer_2.limit", "Layer 2 Structure", "Layer 2 Limit (100% of Layer)", l2_lim_ev, "$25,000,000 xs $25,000,000", False, None),
-            ("layer_2.reinstatements", "Layer 2 Structure", "Layer 2 Reinstatements & Rate", l2_reinst_ev, "1 Reinstatement @ 100% Additional Premium", False, None),
-            ("layer_3.limit_retention", "Higher Layers", "Layer 3 Limit & Attachment", l3_ev, "$50,000,000 xs $50,000,000 (Agreement Limit $100M)", False, None),
-            ("layer_4.limit_retention", "Higher Layers", "Layer 4 Limit & Attachment", l4_ev, "$75,000,000 xs $100,000,000 (Agreement Limit $150M)", False, None),
-            ("limits.gom_windstorm_aggregate", "Higher Layers", "GoM Named Windstorm Sub-Limit", gom_cap_ev, "1 Limit Annual Aggregate (No Reinstatement)", False, None),
-            ("programme.order", "Participation & Security", "Programme Order %", order_ev, "95.0000% of 100% (Cedant Retains 5% Net)", False, None),
-            ("participation.reinsurer_count", "Participation & Security", "Total Security Syndicate Count", reins_count_ev, "12 Distinct Reinsurers (incl. 3 Lloyd's Syndicates)", False, None),
-            ("participation.security_change", "Participation & Security", "Mid-Term Security Replacement", sec_change_ev, "Castellan Re terminated; replaced by Harrow Bay & Northgate (eff. 15-Aug-2026)", True, "Castellan downgraded by AM Best to B++; run-off replacement executed via Endorsement 3."),
-            ("hours.named_windstorm", "Event & Hours Clauses", "Named Windstorm Hours Clause", wind_hours_override if wind_hours_override["quote"] else wind_hours_base, "96 Consecutive Hours (Amended from 72h via Endt 1)", True, "Endorsement No. 1 (Page 29) expanded aggregation window from 72h to 96h."),
-            ("hours.earthquake", "Event & Hours Clauses", "Earthquake / Seaquake Hours Clause", eq_hours_ev, "168 Consecutive Hours (7 Days)", False, None),
-            ("loss_occurrence.definition", "Event & Hours Clauses", "Loss Occurrence Definition", loss_occ_ev, "All individual losses directly occasioned by one disaster or accident", False, None),
-            ("reinstatements.premium_basis", "Financial & Loss Rules", "Reinstatement Premium Calculation Basis", reinst_basis_ev, "Pro-rata as to Amount Only (Slip Risk Details Prevail)", True, "Trap 2: Wording Art 8.2 specifies 'amount and time', but Risk Details specifies 'amount only' and prevails under Art 38.2."),
-            ("expenses.lae_treatment", "Financial & Loss Rules", "Loss Adjustment Expense (LAE / ALAE) Treatment", lae_ev, "Included within Ultimate Net Loss (Internal Staff Excluded)", False, None),
-            ("claims.cash_loss_threshold", "Financial & Loss Rules", "Cash Loss Call Threshold", cash_loss_override if cash_loss_override["quote"] else cash_loss_base, "$2,500,000 → $5,000,000 (eff. Endorsement 1)", True, "Endorsement No. 1 (Page 29) doubled cash loss threshold to $5,000,000."),
-            ("inuring.list", "Inuring & Exclusions", "Inuring Underlying Reinsurance Protections", inuring_ev, "Upstream Energy QS (QS-UE-2026) & Marine Cargo XL (MEC-2026-01)", False, None),
-            ("inuring.disregarded", "Inuring & Exclusions", "Disregarded Reinsurances (Do NOT Inure)", disreg_ev, "Whole Account Stop Loss (ASL-2026-01) & GoM ILW (ILW-GOM-2026)", False, None),
-            ("exclusions.cyber_cl380", "Inuring & Exclusions", "Cyber Exclusion & Write-Back (CL380)", cyber_ev, "CL380 Absolute Exclusion (Overrides original write-backs)", False, None)
-        ]
+            # Backfill deterministic Cover/Header anchors if omitted by LLM pass
+            existing_blobs = " ".join(f"{f['field_id']} {f['label']}".lower() for f in grounded_fields)
+            for det_f in self._generic_fallback_extract(routed_pages):
+                dfid = det_f["field_id"]
+                if dfid in seen_ids:
+                    continue
+                if dfid == "contract.broker" and ("broker" in existing_blobs or "intermediary" in existing_blobs):
+                    continue
+                if dfid == "contract.effective_date" and "effective" in existing_blobs:
+                    continue
+                if dfid == "contract.reinsured" and ("reinsured" in existing_blobs or "cedant" in existing_blobs):
+                    continue
+                seen_ids.add(dfid)
+                grounded_fields.insert(0, det_f)
+        else:
+            extraction_mode = f"Generic Regex Fallback (LLM unavailable: {llm_resp.get('error', 'unknown')})"
+            grounded_fields = self._generic_fallback_extract(routed_pages)
 
-        fields = []
-        for fid, cat, label, ev, default_val, is_override, override_details in raw_fields:
-            has_evidence = ev.get("quote") is not None
-            val = default_val if has_evidence else "Not Specified in Document"
-            conf = 0.98 if has_evidence else 0.0
+        # Derive clean header metadata dynamically from extracted fields
+        umr_val = doc_summary.get("umr") or doc_summary.get("umr_or_ref")
+        if not umr_val or umr_val in ("N/A", "None"):
+            umr_field = next((f for f in grounded_fields if f["field_id"] in ("contract.umr", "contract.reference")), None)
+            umr_val = umr_field["value"] if umr_field else "N/A"
 
-            fields.append({
-                "field_id": fid,
-                "category": cat,
-                "label": label,
-                "value": val,
-                "confidence": conf,
-                "has_endorsement_override": is_override if has_evidence else False,
-                "override_details": override_details if has_evidence else None,
-                "evidence": [ev] if has_evidence else []
-            })
+        cedant_val = doc_summary.get("cedant") or doc_summary.get("cedant_name")
+        if not cedant_val or cedant_val in ("N/A", "None"):
+            ced_field = next((f for f in grounded_fields if f["field_id"] == "contract.reinsured"), None)
+            cedant_val = ced_field["value"] if ced_field else "Unspecified Cedant"
 
-        # Calculate metrics
-        valid_fields = [f for f in fields if f["confidence"] > 0]
-        total_fields = len(fields)
-        overrides_count = sum(1 for f in valid_fields if f.get("has_endorsement_override"))
-        avg_confidence = round(sum(f["confidence"] for f in valid_fields) / len(valid_fields) * 100, 1) if valid_fields else 0.0
+        overrides_count = sum(1 for f in grounded_fields if f.get("has_endorsement_override"))
+        avg_confidence = (
+            round(sum(f["confidence"] for f in grounded_fields) / len(grounded_fields) * 100, 1)
+            if grounded_fields else 0.0
+        )
 
         return {
             "status": "VALID_REINSURANCE_CONTRACT",
             "document": {
                 "filename": os.path.basename(self.pdf_path) if self.pdf_path else "contract.pdf",
                 "pages": len(self.pages_text),
-                "umr": fields[0]["value"] if fields[0]["confidence"] > 0 else "N/A",
-                "cedant": "Meridian Marine & Energy" if fields[1]["confidence"] > 0 else "Unknown Cedant",
-                "document_type": classification["document_type"],
-                "status": "Verified",
+                "umr": umr_val,
+                "cedant": cedant_val,
+                "document_type": doc_summary.get("type") or doc_summary.get("contract_type") or classification["document_type"],
+                "status": "Verified" if grounded_fields else "Needs Review",
                 "endorsements_detected": overrides_count,
-                "is_valid_reinsurance": True
+                "is_valid_reinsurance": True,
+                "extraction_mode": extraction_mode,
+                "routed_pages": routed_pages,
+                "quick_jumps": routing.get("quick_jumps", []),
+                "estimated_tokens": routing["estimated_tokens"],
+                "token_reduction_pct": routing["reduction_pct"],
+                "llm_token_usage": token_usage,
             },
             "kpis": {
-                "total_fields_extracted": len(valid_fields),
+                "total_fields_extracted": len(grounded_fields),
                 "endorsement_overrides": overrides_count,
                 "average_confidence_pct": avg_confidence,
-                "traps_resolved": 7 if len(valid_fields) >= 20 else 0
+                "traps_resolved": overrides_count,
             },
-            "fields": fields
+            "fields": grounded_fields,
         }
 
+
 if __name__ == "__main__":
-    test_pdf = "data/uploaded_contracts/Boarding_Pass(DEL-AMD).pdf"
-    engine = ContractExtractionEngine(test_pdf)
-    res = engine.extract_contract()
-    print("Test Boarding Pass extraction:")
-    print("Status:", res["status"])
-    print("Document Type:", res["document"]["document_type"])
-    print("Fields extracted:", len(res["fields"]))
-    print("---")
-    test_re = "Test Case 01 - Marine Energy XL/Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf"
-    engine_re = ContractExtractionEngine(test_re)
-    res_re = engine_re.extract_contract()
-    print("Test Meridian Contract extraction:")
-    print("Status:", res_re["status"])
-    print("Document Type:", res_re["document"]["document_type"])
-    print("Fields extracted:", len([f for f in res_re["fields"] if f["confidence"] > 0]))
+    test_re = "data/test_contracts/Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf"
+    if os.path.exists(test_re):
+        eng = ContractExtractionEngine(test_re)
+        res = eng.extract_contract()
+        print("Status:", res["status"])
+        print("Document:", res["document"])
+        print("KPIs:", res["kpis"])
+        for f in res["fields"][:8]:
+            ev = f["evidence"][0]
+            print(f" - [{f['category']}] {f['label']}: {f['value']} (p.{ev['page']}, rects={len(ev['rects'])})")

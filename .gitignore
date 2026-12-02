@@ -11,3 +11,8 @@ data/uploaded_contracts/*
 
 # Subpackage cache
 contract_intelligence/__pycache__/
+
+# Internal meeting notes & presentation prep (local only)
+docs/meeting-transcript.txt
+docs/RecoverIQ_Judge_QA_Sayan.html
+docs/RecoverIQ_Presentation_Script.html

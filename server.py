@@ -24,7 +24,7 @@ treaty_agent = TreatyIntelligenceAgent()
 explainer_agent = ReconciliationExplainerAgent()
 
 # Active PDF state for contract intelligence
-DEFAULT_PDF_PATH = "Test Case 01 - Marine Energy XL/Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf"
+DEFAULT_PDF_PATH = "data/test_contracts/Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf"
 ACTIVE_PDF_PATH = DEFAULT_PDF_PATH
 ACTIVE_FITZ_DOC = fitz.open(DEFAULT_PDF_PATH) if os.path.exists(DEFAULT_PDF_PATH) else None
 CACHED_EXTRACTION = None

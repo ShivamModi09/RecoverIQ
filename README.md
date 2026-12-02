@@ -92,6 +92,39 @@ Following our review with senior leadership, we incorporated Sayan's exact guida
 
 ---
 
+## 📄 Contract Intelligence Engine (Universal PDF Extractor)
+
+In addition to claims reconciliation, RecoverIQ includes a **Split-Screen Contract Intelligence Workbench** (`contract_intelligence/`) that parses real reinsurance PDFs (London Market MRC Slips, Cat XL, Quota Share, Hybrid Treaties, and SEC Filings) with click-to-highlight page citations and CSV export.
+
+### Pipeline Architecture
+1. **Structural Gatekeeper (`router.py`) — 0 LLM Tokens:** Inspects opening pages and document structure locally. Rejects non-contracts (e.g., SEC Form S-1 prospectuses, travel docs, payslips) before any AI call.
+2. **Smart Page Router (`router.py`):** Scores pages across commercial buckets (Cover/Slip, Limits & Layers, Hours Clauses, Inuring & Exclusions, Endorsements/Addendums) and trims 30–60 page treaties down to ~8 high-signal pages (~3k–4.6k prompt tokens).
+3. **Semantic Extractor (`extractor.py`):** Extracts dynamic fields (Layers 1..N, Sections A/B/C, Quota Share commissions, `[Redacted]` SEC clauses, and `Base → Amended` endorsement overrides) using a Groq model cascade (`qwen/qwen3.8-27b` → `openai/gpt-oss-120b` → `openai/gpt-oss-20b` + regex fallback).
+4. **Deterministic Citation Grounder (`extractor.py`):** Verifies every LLM-returned quote directly against PyMuPDF page text and computes line bounding boxes (`rects`) for instant PDF highlighting. Unverified quotes are discarded.
+5. **Interactive Split-Screen UI & CSV Export (`static/index.html`):** Drag-and-drop PDF upload, dynamic category filters, quick-jump section pills, inline yellow clause highlights, and RFC-4180 CSV export.
+
+### Evaluation & Testing Results (`data/test_contracts/`)
+Run the unified Ground Truth benchmark anytime:
+```bash
+python3 -m contract_intelligence.evaluate            # Full 8-document suite
+python3 -m contract_intelligence.evaluate --file EX-10.5.pdf  # Single contract check
+```
+
+| Test Document | Contract Type | Classification | Fields Extracted | Highlight Boxes | Ground Truth Match | Token Usage |
+|---|---|---|---|---|---|---|
+| `Meridian_ME_XL_2026...pdf` | London Market MRC Slip + 3 Endorsements | Valid | 21 | 21 / 21 | **7 / 7** *(20/20 citations, 100%)* | ~7.7k |
+| `Synthetic_Marine_Energy_CatXL...pdf` | 3-Layer Marine Catastrophe XOL | Valid | 24 | 24 / 24 | **9 / 9** | ~6.1k |
+| `Synthetic_Aviation_Hull...pdf` | Airline Hull & Liability XL (Sec A/B) | Valid | 19–27 | 19–27 / 27 | **8 / 8** | ~4.8k–5.9k |
+| `Synthetic_Space_Launch...pdf` | Hybrid 35% Quota Share + XL + Agg XL | Valid | 21–25 | 21–25 / 25 | **8 / 8** *(standalone)* / 7/8 *(20b)* | ~5.1k–6.6k |
+| `EX-10.20.pdf` | Real SEC Property Cat XOL (`****` redacted) | Valid | 11–14 | 9–11 / 14 | **6 / 6** *(redactions flagged)* | ~3.5k–3.8k |
+| `EX-10.27.pdf` | Real SEC Property Cat XOL (`[ ]` redacted) | Valid | 13–16 *(primary)* | 14 / 16 | **4 / 4** | ~3.4k–3.7k |
+| `EX-10.5.pdf` | Real SEC Auto Quota Share Addendum No. 1 | Valid | 12–14 *(primary)* | 12 / 12 | **100%** *(120b)* / 3/4 *(20b)* | ~3.8k–4.5k |
+| `SEC_EDGAR_a2171731zs-1a.pdf` | 266-page SEC Form S-1/A IPO Prospectus | **Rejected** | 0 | — | **Pass (0 false fields)** | **0** |
+
+> **Honest Accuracy Note:** On single-document uploads using primary models (`qwen/qwen3.8-27b` or `openai/gpt-oss-120b`), core Ground Truth accuracy and citation grounding are **~98–100%** with zero hardcoded/hallucinated data. Running all 7 LLM contracts back-to-back within 60 seconds hits Groq's 8,000 TPM free-tier ceiling and drops trailing runs onto the smaller `gpt-oss-20b` fallback, which can miss 1–2 secondary fields.
+
+---
+
 ## 🛠️ Setup & Installation
 
 RecoverIQ is built with radical simplicity and zero third-party bloat. All core modules run on the **Python 3.9+ Standard Library** with zero external pip dependencies.
@@ -99,7 +132,8 @@ RecoverIQ is built with radical simplicity and zero third-party bloat. All core 
 ### Prerequisites
 - **Python 3.9 or higher** (`python3 --version`)
 - **Git** (`git --version`)
-- *(Optional)* **Groq API Key** for live LLM inference (`export GROQ_API_KEY="..."`). The platform includes automatic deterministic fallbacks if offline.
+- **Dependencies:** Install PDF & API packages via `pip install -r requirements.txt` (`pymupdf`, `pypdf`, `groq`, `python-dotenv`).
+- *(Optional)* **Groq API Key** for live LLM contract extraction and notice drafting (`export GROQ_API_KEY="..."`). Deterministic fallbacks run automatically if offline.
 
 ### 1. Clone the Repository
 ```bash
@@ -229,9 +263,13 @@ Then open your browser to:
 ```
 .
 ├── server.py                        # Lightweight HTTP/REST Server (port 8080)
-├── requirements.txt                 # Dependency documentation (pure standard library)
+├── requirements.txt                 # Python dependencies (pymupdf, pypdf, groq, python-dotenv)
+├── contract_intelligence/           # Universal PDF Contract Extraction Engine
+│   ├── router.py                    # Structural Gatekeeper & Smart Page Router
+│   ├── extractor.py                 # Semantic LLM Extractor & PyMuPDF Citation Grounder
+│   └── evaluate.py                  # Multi-Document Ground Truth Evaluation Suite
 ├── static/
-│   └── index.html                   # Interactive Workbench & Agent Flowchart UI
+│   └── index.html                   # Interactive Workbench, Contract Split-Screen & CSV Export
 ├── src/
 │   ├── calculator.py                # Deterministic Reinsurance Math & Ontology
 │   ├── extractor.py                 # Structural Contract & Report Parser
@@ -253,12 +291,14 @@ Then open your browser to:
 ├── data/
 │   ├── raw/                         # Raw legal treaty contracts
 │   ├── processed/                   # Claims CSV, BDX CSV, Answer Key JSON, Loss Run JSON
-│   └── reports/                     # 25 Adjuster Loss Narrative Reports
+│   ├── reports/                     # 25 Adjuster Loss Narrative Reports
+│   ├── test_contracts/              # 8 benchmark PDFs & ground_truth_suite.json
+│   └── uploaded_contracts/          # Runtime local upload scratch (gitignored)
 └── docs/
     ├── RecoverIQ_Overview.html      # Interactive Visual Pitch & Architecture Deck
-    ├── PROJECT_PITCH_SPEC.md        # Verbatim transcription of original pitch deck
-    ├── JUDGES_FEEDBACK_AND_ARCHITECTURE.md # Analysis of feedback from Sayan Ghosh
-    └── meeting-transcript.txt       # Verbatim transcript of architecture review with Sayan Ghosh
+    ├── RecoverIQ_Slide_Deck.html    # Executive Slide Deck
+    ├── PROJECT_PITCH_SPEC.md        # Original pitch specification
+    └── JUDGES_FEEDBACK_AND_ARCHITECTURE.md # Analysis of feedback from Sayan Ghosh
 ```
 
 ---

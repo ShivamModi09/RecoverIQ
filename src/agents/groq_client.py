@@ -45,13 +45,16 @@ class GroqClient:
         system_prompt: str, 
         user_prompt: str, 
         json_mode: bool = False,
-        temperature: float = 0.1
+        temperature: float = 0.1,
+        timeout: int = 30,
+        max_tokens: Optional[int] = None,
+        reasoning_effort: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Sends chat completion request to Groq OpenAI-compatible endpoint.
         Returns parsed JSON or raw text response.
         """
-        payload = {
+        payload: Dict[str, Any] = {
             "model": self.model,
             "messages": [
                 {"role": "system", "content": system_prompt},
@@ -59,6 +62,10 @@ class GroqClient:
             ],
             "temperature": temperature
         }
+        if max_tokens is not None:
+            payload["max_tokens"] = max_tokens
+        if reasoning_effort is not None:
+            payload["reasoning_effort"] = reasoning_effort
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
 
@@ -73,7 +80,7 @@ class GroqClient:
         )
 
         try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 content = data["choices"][0]["message"]["content"]
                 usage = data.get("usage", {})

@@ -856,13 +856,8 @@
               <button class="btn-action" style="padding: 5px 12px; font-size: 0.78rem;" onclick="changePdfPage(1)">Next ▶</button>
             </div>
 
-            <!-- Section Quick Nav -->
-            <div style="display: flex; gap: 6px; align-items: center;" id="pdf-quick-jump-strip">
-              <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Quick Jump:</span>
-              <button class="btn-audit" style="padding: 4px 8px; font-size: 0.72rem;" onclick="goToPage(3)">p.3 Slip</button>
-              <button class="btn-audit" style="padding: 4px 8px; font-size: 0.72rem;" onclick="goToPage(12)">p.12 Wording</button>
-              <button class="btn-audit" style="padding: 4px 8px; font-size: 0.72rem;" onclick="goToPage(28)">p.28 Inuring</button>
-              <button class="btn-audit" style="padding: 4px 8px; font-size: 0.72rem; background: var(--exl-orange); border-color: var(--exl-orange);" onclick="goToPage(30)">p.30 Endt 2</button>
+            <!-- Dynamic Section Quick Nav -->
+            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;" id="pdf-quick-jump-strip">
             </div>
           </div>
 
@@ -892,16 +887,7 @@
         <!-- RIGHT: Extracted Key Fields Cards -->
         <div class="fields-panel" id="fields-main-panel">
           <div class="fields-toolbar" id="fields-toolbar">
-            <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); align-self: center; text-transform: uppercase;">Category:</span>
-            <button class="filter-btn active" onclick="filterContractCategory('all', this)">All (29)</button>
-            <button class="filter-btn" onclick="filterContractCategory('Identification', this)">Identification</button>
-            <button class="filter-btn" onclick="filterContractCategory('Layer 1 Structure', this)">Layer 1 (Endt 2)</button>
-            <button class="filter-btn" onclick="filterContractCategory('Layer 2 Structure', this)">Layer 2</button>
-            <button class="filter-btn" onclick="filterContractCategory('Higher Layers', this)">Layers 3 & 4</button>
-            <button class="filter-btn" onclick="filterContractCategory('Participation & Security', this)">Security & Order</button>
-            <button class="filter-btn" onclick="filterContractCategory('Event & Hours Clauses', this)">Hours Clauses</button>
-            <button class="filter-btn" onclick="filterContractCategory('Financial & Loss Rules', this)">Loss Rules</button>
-            <button class="filter-btn" onclick="filterContractCategory('Inuring & Exclusions', this)">Inuring & Traps</button>
+            <!-- Dynamically populated per uploaded contract -->
           </div>
 
           <!-- Scrollable Cards Grid -->
@@ -1670,10 +1656,17 @@ function populateContractData(data) {
                         (hasExtractedClauses && data.status !== "NON_REINSURANCE_DOCUMENT");
 
   document.getElementById('res-doc-title').innerText = doc.filename || 'Uploaded Document';
-  document.getElementById('res-doc-meta').innerText = `${doc.document_type || 'Document'} · ${doc.pages || 1} Pages`;
+  const metaParts = [];
+  if (doc.umr && doc.umr !== 'N/A') metaParts.push(`Ref: ${doc.umr}`);
+  if (doc.cedant && doc.cedant !== 'Unspecified Cedant' && isReinsurance) metaParts.push(doc.cedant);
+  metaParts.push(doc.document_type || 'Document');
+  metaParts.push(`${doc.pages || 1} Pages`);
+  document.getElementById('res-doc-meta').innerText = metaParts.join(' · ');
 
   totalPdfPages = doc.pages || 1;
   currentPdfPage = 1;
+  activeCategoryFilter = 'all';
+  activeFieldId = null;
 
   // Populate page dropdown
   const select = document.getElementById('pdf-page-select');
@@ -1736,12 +1729,14 @@ function populateContractData(data) {
     const csvBtn = document.getElementById('btn-export-csv');
     if (csvBtn) csvBtn.style.display = 'inline-flex';
 
-    statusBadge.innerText = `✓ ${data.kpis.total_fields_extracted} Clauses Extracted (100% Citation Ground Truth)`;
+    statusBadge.innerText = `✓ ${data.kpis.total_fields_extracted} Clauses Extracted · ${data.kpis.average_confidence_pct}% Grounded`;
     statusBadge.style.background = '#F0FDF4';
     statusBadge.style.color = '#166534';
     statusBadge.style.borderColor = '#BBF7D0';
 
     allContractFields = data.fields || [];
+    renderQuickJumps(doc.quick_jumps || []);
+    renderCategoryToolbar(allContractFields);
     renderContractCards();
   }
 
@@ -1807,60 +1802,154 @@ function exportExtractedFieldsCSV() {
   URL.revokeObjectURL(url);
 }
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderQuickJumps(jumps) {
+  const strip = document.getElementById('pdf-quick-jump-strip');
+  if (!strip) return;
+  strip.innerHTML = '';
+  if (!jumps || jumps.length === 0) return;
+
+  const lbl = document.createElement('span');
+  lbl.style.cssText = 'font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;';
+  lbl.innerText = 'Quick Jump:';
+  strip.appendChild(lbl);
+
+  jumps.forEach(j => {
+    const btn = document.createElement('button');
+    btn.className = 'btn-audit';
+    btn.style.cssText = j.highlight
+      ? 'padding: 4px 8px; font-size: 0.72rem; background: var(--exl-orange); border-color: var(--exl-orange);'
+      : 'padding: 4px 8px; font-size: 0.72rem;';
+    btn.innerText = j.label;
+    btn.onclick = () => goToPage(j.page);
+    strip.appendChild(btn);
+  });
+}
+
+function renderCategoryToolbar(fields) {
+  const toolbar = document.getElementById('fields-toolbar');
+  if (!toolbar) return;
+  toolbar.innerHTML = '';
+
+  const label = document.createElement('span');
+  label.style.cssText = 'font-size: 0.78rem; font-weight: 700; color: var(--text-muted); align-self: center; text-transform: uppercase;';
+  label.innerText = 'Category:';
+  toolbar.appendChild(label);
+
+  const addFilterBtn = (key, text, isActive) => {
+    const btn = document.createElement('button');
+    btn.className = `filter-btn${isActive ? ' active' : ''}`;
+    btn.innerText = text;
+    btn.onclick = () => filterContractCategory(key, btn);
+    toolbar.appendChild(btn);
+  };
+
+  addFilterBtn('all', `All (${fields.length})`, activeCategoryFilter === 'all');
+
+  const overrideCount = fields.filter(f => f.has_endorsement_override).length;
+  if (overrideCount > 0) {
+    addFilterBtn('__overrides__', `⚠️ Overrides (${overrideCount})`, activeCategoryFilter === '__overrides__');
+  }
+
+  const catCounts = {};
+  const catOrder = [];
+  fields.forEach(f => {
+    const c = f.category || 'General';
+    if (!catCounts[c]) {
+      catCounts[c] = 0;
+      catOrder.push(c);
+    }
+    catCounts[c] += 1;
+  });
+
+  catOrder.forEach(cat => {
+    addFilterBtn(cat, `${cat} (${catCounts[cat]})`, activeCategoryFilter === cat);
+  });
+}
+
 function renderContractCards() {
   const container = document.getElementById('contract-fields-container');
   if (!container) return;
   container.innerHTML = '';
 
-  const filtered = activeCategoryFilter === 'all' 
-    ? allContractFields 
-    : allContractFields.filter(f => f.category === activeCategoryFilter);
+  const filtered = activeCategoryFilter === 'all'
+    ? allContractFields
+    : activeCategoryFilter === '__overrides__'
+      ? allContractFields.filter(f => f.has_endorsement_override)
+      : allContractFields.filter(f => f.category === activeCategoryFilter);
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div style="background: #FFFFFF; border: 1px dashed #CBD5E1; border-radius: 10px; padding: 28px; text-align: center; color: var(--text-muted); margin-top: 12px;">
+        No clauses found in this category.
+      </div>
+    `;
+    return;
+  }
 
   filtered.forEach(f => {
     const card = document.createElement('div');
     card.className = `field-card ${activeFieldId === f.field_id ? 'selected' : ''}`;
-    card.id = `card-${f.field_id.replace(/\./g, '-')}`;
+    card.id = `card-${f.field_id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 
     const evidence = (f.evidence && f.evidence[0]) || {};
     const evPage = evidence.page || 1;
     const evQuote = evidence.quote || '';
     const evRects = evidence.rects || [];
 
-    const overrideBadge = f.has_endorsement_override 
-      ? `<span class="badge-override">⚠️ Endorsement Override</span>` 
+    const overrideBadge = f.has_endorsement_override
+      ? `<span class="badge-override">⚠️ Endorsement Override</span>`
       : '';
 
-    const overrideHtml = f.override_details 
+    const overrideHtml = f.override_details
       ? `<div style="margin-top: 8px; font-size: 0.76rem; background: #FFFBEB; border-left: 3px solid #F59E0B; padding: 6px 10px; color: #92400E; border-radius: 0 4px 4px 0;">
-           <b>Amendment:</b> ${f.override_details}
+           <b>Amendment:</b> ${escapeHtml(f.override_details)}
          </div>`
       : '';
 
+    const isRedacted = String(f.value || '').toLowerCase().includes('redacted');
+    const valueHtml = isRedacted
+      ? `<div style="display: inline-block; font-size: 0.85rem; font-weight: 700; color: #92400E; background: #FEF3C7; border: 1px solid #FDE68A; padding: 3px 10px; border-radius: 6px; margin-bottom: 4px;">
+           🔒 ${escapeHtml(f.value)}
+         </div>`
+      : `<div style="font-size: 1.05rem; font-weight: 800; color: var(--exl-blue); margin-bottom: 4px;">
+           ${escapeHtml(f.value)}
+         </div>`;
+
     card.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-        <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">${f.category}</span>
+        <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">${escapeHtml(f.category)}</span>
         <div style="display: flex; align-items: center; gap: 6px;">
           ${overrideBadge}
           <span style="font-size: 0.7rem; font-weight: 700; background: #F1F5F9; color: #475569; padding: 2px 6px; border-radius: 4px;">${Math.round(f.confidence * 100)}% Conf</span>
         </div>
       </div>
       <div style="font-size: 0.92rem; font-weight: 700; color: var(--text); margin-bottom: 4px;">
-        ${f.label}
+        ${escapeHtml(f.label)}
       </div>
-      <div style="font-size: 1.05rem; font-weight: 800; color: var(--exl-blue); margin-bottom: 4px;">
-        ${f.value}
-      </div>
+      ${valueHtml}
       ${overrideHtml}
       <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--card-border); padding-top: 8px;">
         <span style="font-size: 0.72rem; color: var(--text-muted);">
           Evidence: <b>Page ${evPage}</b>
         </span>
-        <button class="btn-audit" style="font-size: 0.72rem; padding: 4px 10px; background: var(--exl-blue);" onclick="event.stopPropagation(); highlightEvidence(${evPage}, '${escapeQuotes(evQuote)}', '${f.field_id}', ${JSON.stringify(evRects).replace(/"/g, '&quot;')})">
+        <button class="btn-audit btn-locate-evidence" style="font-size: 0.72rem; padding: 4px 10px; background: var(--exl-blue);">
           📍 View on Page ${evPage}
         </button>
       </div>
     `;
 
+    card.querySelector('.btn-locate-evidence').addEventListener('click', (e) => {
+      e.stopPropagation();
+      highlightEvidence(evPage, evQuote, f.field_id, evRects);
+    });
     card.onclick = () => highlightEvidence(evPage, evQuote, f.field_id, evRects);
     container.appendChild(card);
   });
@@ -1882,6 +1971,9 @@ function goToPage(page) {
   const select = document.getElementById('pdf-page-select');
   if (select) select.value = currentPdfPage;
 
+  const layer = document.getElementById('pdf-highlights-layer');
+  if (layer) layer.innerHTML = '';
+
   const img = document.getElementById('active-pdf-page-img');
   if (img) {
     img.src = `/api/contract/page?page=${currentPdfPage}&t=${Date.now()}`;
@@ -1901,7 +1993,7 @@ function highlightEvidence(page, quote, fieldId, rects) {
   goToPage(page);
 
   document.querySelectorAll('.field-card').forEach(c => c.classList.remove('selected'));
-  const card = document.getElementById(`card-${fieldId.replace(/\./g, '-')}`);
+  const card = document.getElementById(`card-${fieldId.replace(/[^a-zA-Z0-9_-]/g, '-')}`);
   if (card) {
     card.classList.add('selected');
     card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

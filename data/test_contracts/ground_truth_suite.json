@@ -1,0 +1,125 @@
+{
+  "suite_name": "RecoverIQ Universal Contract Intelligence Benchmark",
+  "version": "2.0",
+  "documents": [
+    {
+      "filename": "Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf",
+      "description": "32p London Market Marine & Energy Excess of Loss Slip + Wordings + 3 Endorsements",
+      "expected_status": "VALID_REINSURANCE_CONTRACT",
+      "detailed_answer_key": "data/test_contracts/meridian_ground_truth/answer_key.json",
+      "min_fields": 14,
+      "min_overrides": 3,
+      "assertions": [
+        {"name": "UMR", "any_of": ["B0917ME2604512"]},
+        {"name": "Cedant", "any_of": ["Meridian Marine"]},
+        {"name": "Broker", "any_of": ["Halyard Re"]},
+        {"name": "Currency", "any_of": ["USD"]},
+        {"name": "Layer 1 Retention Override", "any_of": ["12,500,000", "12.5M"]},
+        {"name": "Windstorm Hours Override", "any_of": ["96"]},
+        {"name": "Cash Loss Limit Override", "any_of": ["5,000,000", "5M"]}
+      ]
+    },
+    {
+      "filename": "Synthetic_Aviation_Hull_Liability_XL_Reinsurance_Contract_2026.pdf",
+      "description": "30p Airline Hull & Liability Excess of Loss Treaty (Section A + Section B)",
+      "expected_status": "VALID_REINSURANCE_CONTRACT",
+      "min_fields": 12,
+      "min_overrides": 0,
+      "assertions": [
+        {"name": "UMR", "any_of": ["B8888SA260007"]},
+        {"name": "Contract Ref", "any_of": ["SAMI/XOL/2026/AV-07"]},
+        {"name": "Cedant", "any_of": ["Skyward Aviation"]},
+        {"name": "Broker", "any_of": ["Corvus Aviation"]},
+        {"name": "Deposit Premium", "any_of": ["11,525,000"]},
+        {"name": "Section A Programme", "any_of": ["45,000,000", "15,000,000"]},
+        {"name": "Section B Programme", "any_of": ["275,000,000", "75,000,000"]},
+        {"name": "Currency", "any_of": ["USD", "United States Dollars"]}
+      ]
+    },
+    {
+      "filename": "Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf",
+      "description": "29p Marine & Energy 3-Layer Catastrophe Excess of Loss Treaty",
+      "expected_status": "VALID_REINSURANCE_CONTRACT",
+      "min_fields": 14,
+      "min_overrides": 0,
+      "assertions": [
+        {"name": "UMR", "any_of": ["B9999HM260001"]},
+        {"name": "Contract Ref", "any_of": ["HMEI/XOL/2026/CAT-01"]},
+        {"name": "Cedant", "any_of": ["Harbourline"]},
+        {"name": "Broker", "any_of": ["Atlas Reinsurance"]},
+        {"name": "Deposit Premium", "any_of": ["10,200,000"]},
+        {"name": "Layer 1 Limit", "any_of": ["20,000,000"]},
+        {"name": "Layer 1 Retention", "any_of": ["10,000,000"]},
+        {"name": "Layer 2 Limit", "any_of": ["30,000,000"]},
+        {"name": "Layer 3 Limit", "any_of": ["50,000,000"]}
+      ]
+    },
+    {
+      "filename": "Synthetic_Space_Launch_InOrbit_Reinsurance_Contract_2026.pdf",
+      "description": "28p Hybrid Space Launch Quota Share + Per Occurrence XL + Aggregate XL Treaty",
+      "expected_status": "VALID_REINSURANCE_CONTRACT",
+      "min_fields": 14,
+      "min_overrides": 0,
+      "assertions": [
+        {"name": "UMR", "any_of": ["B7777AO260011"]},
+        {"name": "Contract Ref", "any_of": ["AOI/SPC/2026/SP-11"]},
+        {"name": "Cedant", "any_of": ["Aster Orbital"]},
+        {"name": "Broker", "any_of": ["Perihelion Space"]},
+        {"name": "Quota Share %", "any_of": ["35%"]},
+        {"name": "Section B Limit/Retention", "any_of": ["60,000,000", "40,000,000", "60m", "40m"]},
+        {"name": "Section C Limit/Retention", "any_of": ["30,000,000", "20,000,000", "30m", "20m"]},
+        {"name": "Currency", "any_of": ["USD", "United States Dollars"]}
+      ]
+    },
+    {
+      "filename": "EX-10.20.pdf",
+      "description": "40p SEC Filing Property Catastrophe XOL Contract (with **** redactions)",
+      "expected_status": "VALID_REINSURANCE_CONTRACT",
+      "min_fields": 8,
+      "min_overrides": 0,
+      "assertions": [
+        {"name": "Contract Ref", "any_of": ["U8GR0001"]},
+        {"name": "Cedant", "any_of": ["Homeowners Choice"]},
+        {"name": "Co-Cedant", "any_of": ["TypTap"]},
+        {"name": "Effective Date", "any_of": ["June 1, 2018", "2018-06-01", "1 June 2018"]},
+        {"name": "Redaction Flagged", "any_of": ["Redacted"]},
+        {"name": "Hours Definition", "any_of": ["168", "72"]}
+      ]
+    },
+    {
+      "filename": "EX-10.27.pdf",
+      "description": "54p SEC Filing Property Catastrophe XOL Contract (with bracketed redactions)",
+      "expected_status": "VALID_REINSURANCE_CONTRACT",
+      "min_fields": 6,
+      "min_overrides": 0,
+      "assertions": [
+        {"name": "Contract Ref", "any_of": ["U8GR0001"]},
+        {"name": "Cedant", "any_of": ["Homeowners Choice"]},
+        {"name": "Co-Cedant", "any_of": ["Tailrow"]},
+        {"name": "Effective Date", "any_of": ["June 1, 2025", "2025-06-01", "1 June 2025"]}
+      ]
+    },
+    {
+      "filename": "EX-10.5.pdf",
+      "description": "7p SEC Filing Auto Quota Share Addendum No. 1",
+      "expected_status": "VALID_REINSURANCE_CONTRACT",
+      "min_fields": 7,
+      "min_overrides": 0,
+      "assertions": [
+        {"name": "Cedant", "any_of": ["Integon National"]},
+        {"name": "Effective Date", "any_of": ["October 1, 2012", "2012-10-01", "1 October 2012", "Oct 1, 2012"]},
+        {"name": "Retention Warranty", "any_of": ["50%"]},
+        {"name": "Provisional Commission", "any_of": ["32.0%", "32%"]}
+      ]
+    },
+    {
+      "filename": "SEC_EDGAR_a2171731zs-1a.pdf",
+      "description": "266p SEC Form S-1/A IPO Prospectus (Negative Rejection Trap)",
+      "expected_status": "NON_REINSURANCE_DOCUMENT",
+      "min_fields": 0,
+      "max_fields": 0,
+      "max_llm_tokens": 0,
+      "assertions": []
+    }
+  ]
+}
