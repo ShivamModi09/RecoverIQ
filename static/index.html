@@ -328,6 +328,91 @@
       gap: 6px;
       flex-wrap: wrap;
     }
+    .filter-btn.deactivated {
+      background: #F1F5F9;
+      border-color: #E2E8F0;
+      color: #94A3B8;
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    /* Participant / Cedant Summary View */
+    .participant-summary-shell {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .cedant-banner-card {
+      background: #FFFFFF;
+      border: 1px solid var(--card-border);
+      border-top: 4px solid var(--exl-blue);
+      border-radius: 10px;
+      padding: 18px 22px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+    .cedant-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px 18px;
+      margin-top: 12px;
+    }
+    .cedant-meta-item-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .cedant-meta-item-val {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+    .participant-split-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .participant-split-grid { grid-template-columns: 1fr; }
+    }
+    .reinsurer-list-card {
+      background: #FFFFFF;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+    .reinsurer-list-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--card-border);
+      cursor: pointer;
+      transition: background 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .reinsurer-list-item:last-child { border-bottom: none; }
+    .reinsurer-list-item:hover { background: #F8FAFC; }
+    .reinsurer-list-item.selected {
+      background: #EFF6FF;
+      border-left: 4px solid var(--exl-blue);
+    }
+    .reinsurer-detail-card {
+      background: #FFFFFF;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 22px 24px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+    .btn-view-toggle-active {
+      background: var(--exl-blue) !important;
+      color: #FFFFFF !important;
+      border-color: var(--exl-blue) !important;
+    }
     .fields-scrollable {
       flex: 1;
       overflow-y: auto;
@@ -812,6 +897,9 @@
           <div id="res-status-badge" style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 6px; padding: 6px 14px; font-size: 0.78rem; color: #166534; font-weight: 700;">
             ✓ 29 Clauses Extracted (100% Ground Truth Match)
           </div>
+          <button id="btn-participant-summary" class="btn-action" style="background: #FFFFFF; border: 1px solid var(--exl-blue); color: var(--exl-blue); padding: 7px 13px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;" onclick="toggleParticipantSummaryView()">
+            <span>👥</span> Participant / Cedant Summary
+          </button>
           <button id="btn-export-csv" class="btn-action" style="background: #FFFFFF; border: 1px solid #CBD5E1; color: var(--text); padding: 7px 13px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;" onclick="exportExtractedFieldsCSV()">
             <span>📥</span> Download CSV
           </button>
@@ -842,7 +930,7 @@
       </div>
 
       <!-- SPLIT SCREEN WORKBENCH (OPTION 1) -->
-      <div class="contract-split-container">
+      <div class="contract-split-container" id="split-workbench-view">
         
         <!-- LEFT: PDF Canvas & Evidence Navigator -->
         <div class="pdf-viewer-panel">
@@ -887,7 +975,7 @@
         <!-- RIGHT: Extracted Key Fields Cards -->
         <div class="fields-panel" id="fields-main-panel">
           <div class="fields-toolbar" id="fields-toolbar">
-            <!-- Dynamically populated per uploaded contract -->
+            <!-- Dynamically populated unified category & element filters -->
           </div>
 
           <!-- Scrollable Cards Grid -->
@@ -896,6 +984,21 @@
           </div>
         </div>
 
+      </div>
+
+      <!-- PARTICIPANT / CEDANT SUMMARY VIEW -->
+      <div class="participant-summary-shell" id="participant-summary-view">
+        <div class="cedant-banner-card" id="cedant-summary-banner">
+          <!-- Dynamically populated Cedant & Programme details -->
+        </div>
+        <div class="participant-split-grid" id="participant-split-grid">
+          <div class="reinsurer-list-card" id="reinsurer-selector-list">
+            <!-- Clickable list of subscribing reinsurers -->
+          </div>
+          <div class="reinsurer-detail-card" id="reinsurer-detail-panel">
+            <!-- Detailed view for the selected reinsurer -->
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1594,8 +1697,44 @@ function disputeClaim() {
 let currentPdfPage = 1;
 let totalPdfPages = 1;
 let allContractFields = [];
+let allContractElements = [];
+let participantsData = null;
+let activeSubView = 'clauses';
+let selectedReinsurerIdx = 0;
 let activeFieldId = null;
 let activeCategoryFilter = 'all';
+let activeElementFilter = null;
+
+function setContractSubView(mode) {
+  activeSubView = mode === 'participants' ? 'participants' : 'clauses';
+  const splitEl = document.getElementById('split-workbench-view');
+  const partEl = document.getElementById('participant-summary-view');
+  const toggleBtn = document.getElementById('btn-participant-summary');
+
+  if (splitEl) splitEl.style.display = activeSubView === 'clauses' ? 'grid' : 'none';
+  if (partEl) partEl.style.display = activeSubView === 'participants' ? 'flex' : 'none';
+
+  if (toggleBtn) {
+    if (activeSubView === 'participants') {
+      toggleBtn.classList.add('btn-view-toggle-active');
+      toggleBtn.innerHTML = '<span>📋</span> Back to Clauses &amp; PDF';
+    } else {
+      toggleBtn.classList.remove('btn-view-toggle-active');
+      const count = (participantsData && participantsData.reinsurer_count) || 0;
+      const suffix = count > 0 ? ` (${count})` : '';
+      toggleBtn.innerHTML = `<span>👥</span> Participant / Cedant Summary${suffix}`;
+    }
+  }
+}
+
+function toggleParticipantSummaryView() {
+  if (activeSubView === 'participants') {
+    setContractSubView('clauses');
+  } else {
+    renderParticipantSummary();
+    setContractSubView('participants');
+  }
+}
 
 function resetToUpload() {
   document.getElementById('contract-empty-state').style.display = 'block';
@@ -1666,6 +1805,7 @@ function populateContractData(data) {
   totalPdfPages = doc.pages || 1;
   currentPdfPage = 1;
   activeCategoryFilter = 'all';
+  activeElementFilter = null;
   activeFieldId = null;
 
   // Populate page dropdown
@@ -1698,6 +1838,12 @@ function populateContractData(data) {
       <b>Reason:</b> ${doc.reason || 'This document contains no reinsurance treaty terms, layered tower retentions, cat hours clauses, or inuring protections. Zero reinsurance fields were extracted.'}
     `;
 
+    allContractElements = data.elements || [];
+    participantsData = data.participants || null;
+    selectedReinsurerIdx = 0;
+    setContractSubView('clauses');
+    const partBtn = document.getElementById('btn-participant-summary');
+    if (partBtn) partBtn.style.display = 'none';
     fieldsToolbar.style.display = 'none';
     fieldsContainer.innerHTML = `
       <div style="background: #FFFFFF; border: 1px dashed #CBD5E1; border-radius: 10px; padding: 36px 24px; text-align: center; color: var(--text-muted); margin-top: 20px;">
@@ -1737,6 +1883,12 @@ function populateContractData(data) {
     statusBadge.style.borderColor = '#BBF7D0';
 
     allContractFields = data.fields || [];
+    allContractElements = data.elements || [];
+    participantsData = data.participants || null;
+    selectedReinsurerIdx = 0;
+    const partBtn = document.getElementById('btn-participant-summary');
+    if (partBtn) partBtn.style.display = 'inline-flex';
+    setContractSubView('clauses');
     renderQuickJumps(doc.quick_jumps || []);
     renderCategoryToolbar(allContractFields);
     renderContractCards();
@@ -1813,6 +1965,251 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function renderParticipantSummary() {
+  const banner = document.getElementById('cedant-summary-banner');
+  const listEl = document.getElementById('reinsurer-selector-list');
+  const detailEl = document.getElementById('reinsurer-detail-panel');
+  if (!banner || !listEl || !detailEl) return;
+
+  const p = participantsData || {};
+  const ced = p.cedant || {};
+  const reinsurers = p.reinsurers || [];
+
+  const metaItems = [
+    { label: 'Cedant / Reinsured', val: ced.name || 'Not Specified' },
+    { label: 'Placing Broker / Intermediary', val: ced.broker || 'Not Specified' },
+    { label: 'Contract / UMR Reference', val: ced.contract_ref || 'N/A' },
+    { label: 'Total Placed / Signed', val: ced.total_signed_pct || (ced.order_pct_and_security || 'See Security Schedule') },
+    { label: 'Policy Period', val: ced.effective_period || 'See Policy Terms' },
+    { label: 'Primary Retention / Layer 1', val: ced.net_retention || 'See Layer Schedule' },
+  ];
+
+  const endorsementHtml = (ced.endorsement_notes && ced.endorsement_notes.length > 0)
+    ? `<div style="margin-top: 12px; background: #FFFBEB; border-left: 3px solid #F59E0B; padding: 8px 12px; border-radius: 0 6px 6px 0; font-size: 0.78rem; color: #92400E;">
+         <b>⚠️ Security / Premium Endorsement Notes:</b>
+         ${ced.endorsement_notes.map(n => `<div style="margin-top: 3px;">• ${escapeHtml(n)}</div>`).join('')}
+       </div>`
+    : '';
+
+  const secPageBtn = ced.security_page
+    ? `<button class="btn-audit" id="btn-cedant-sec-page" style="font-size: 0.75rem; padding: 5px 11px;">📍 View Security Schedule (Page ${ced.security_page})</button>`
+    : '';
+
+  banner.innerHTML = `
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 800; color: var(--exl-blue); text-transform: uppercase; letter-spacing: 0.05em;">
+          Cedant &amp; Programme Summary
+        </div>
+        <div style="font-size: 1.08rem; font-weight: 800; color: var(--text); margin-top: 2px;">
+          ${escapeHtml(ced.name || 'Reinsured Entity')}
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;">
+          ${reinsurers.length} Subscribing Reinsurer${reinsurers.length === 1 ? '' : 's'}
+        </span>
+        ${secPageBtn}
+      </div>
+    </div>
+    <div class="cedant-meta-grid">
+      ${metaItems.map(m => `
+        <div>
+          <div class="cedant-meta-item-label">${escapeHtml(m.label)}</div>
+          <div class="cedant-meta-item-val">${escapeHtml(m.val)}</div>
+        </div>
+      `).join('')}
+    </div>
+    ${endorsementHtml}
+  `;
+
+  if (ced.security_page) {
+    const btn = document.getElementById('btn-cedant-sec-page');
+    if (btn) btn.onclick = () => jumpToParticipantEvidence(ced.security_page, ced.name || '', 'cedant-sec', []);
+  }
+
+  listEl.innerHTML = '';
+  if (reinsurers.length === 0) {
+    listEl.innerHTML = `
+      <div style="padding: 18px; font-size: 0.82rem; color: var(--text-muted); text-align: center;">
+        <b>No Individual Reinsurer Rows Listed</b>
+      </div>
+    `;
+    detailEl.innerHTML = `
+      <div style="padding: 14px 4px;">
+        <div style="font-size: 0.96rem; font-weight: 800; color: var(--text); margin-bottom: 6px;">
+          Individual Interests &amp; Liabilities Schedules Not Included
+        </div>
+        <div style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.5;">
+          ${escapeHtml(p.status_note || 'No subscribing reinsurer breakdown table is present in this filing.')}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const listHdr = document.createElement('div');
+  listHdr.style.cssText = 'padding: 12px 16px; background: #F8FAFC; border-bottom: 1px solid var(--card-border); font-size: 0.76rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;';
+  listHdr.innerText = `Select Reinsurer (${reinsurers.length})`;
+  listEl.appendChild(listHdr);
+
+  reinsurers.forEach((r, idx) => {
+    const row = document.createElement('div');
+    row.className = `reinsurer-list-item${idx === selectedReinsurerIdx ? ' selected' : ''}`;
+    row.dataset.idx = String(idx);
+    const isLead = (r.role || '').toLowerCase().includes('lead');
+    const rolePillStyle = isLead
+      ? 'background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA;'
+      : 'background: #F1F5F9; color: #475569; border: 1px solid #E2E8F0;';
+    row.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+        <span style="font-size: 0.86rem; font-weight: 800; color: var(--text); line-height: 1.3;">${escapeHtml(r.name)}</span>
+        <span style="flex-shrink: 0; font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; ${rolePillStyle}">
+          ${escapeHtml(isLead ? 'Lead' : 'Following')}
+        </span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.74rem; color: var(--text-muted);">
+        <span>${escapeHtml(r.location || r.reference || 'Subscribing Security')}</span>
+        ${r.signed_line_pct ? `<span style="font-weight: 700; color: var(--exl-blue);">${escapeHtml(r.signed_line_pct)}</span>` : ''}
+      </div>
+    `;
+    row.onclick = () => selectReinsurer(idx);
+    listEl.appendChild(row);
+  });
+
+  selectReinsurer(Math.min(selectedReinsurerIdx, reinsurers.length - 1));
+}
+
+function selectReinsurer(idx) {
+  const reinsurers = (participantsData && participantsData.reinsurers) || [];
+  if (!reinsurers[idx]) return;
+  selectedReinsurerIdx = idx;
+
+  document.querySelectorAll('#reinsurer-selector-list .reinsurer-list-item').forEach((el, i) => {
+    el.classList.toggle('selected', i === idx);
+  });
+
+  const r = reinsurers[idx];
+  const detailEl = document.getElementById('reinsurer-detail-panel');
+  if (!detailEl) return;
+
+  const fin = r.financial_summary || {};
+  const layers = r.layer_exposures || [];
+
+  const amendHtml = r.amendment_note
+    ? `<div style="margin-bottom: 14px; background: #FFFBEB; border-left: 3px solid #F59E0B; padding: 8px 12px; border-radius: 0 6px 6px 0; font-size: 0.78rem; color: #92400E;">
+         <b>⚠️ Endorsement Notice:</b> ${escapeHtml(r.amendment_note)}
+       </div>`
+    : '';
+
+  const stats = [
+    { label: 'Signed Line', val: r.signed_line_pct || 'N/A' },
+    { label: 'Written Line', val: r.written_line_pct || r.signed_line_pct || 'N/A' },
+    { label: 'Share of 100%', val: r.share_of_100_pct || r.signed_line_pct || 'N/A' },
+    { label: 'Rating (AM Best / S&P)', val: r.rating || 'Not Stated in Document' },
+    { label: 'Reference', val: r.reference || 'N/A' },
+    { label: 'Collateral Required', val: r.collateral || 'Not Specified' },
+    { label: 'Brokerage %', val: r.brokerage_pct || 'See Policy Terms' },
+    { label: 'Signing Date & Signatory', val: [r.signing_date, r.signatory].filter(Boolean).join(' · ') || 'See Schedule' },
+  ];
+
+  const layerRowsHtml = layers.length > 0
+    ? `<div style="margin-top: 16px;">
+         <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px;">
+           Per-Layer / Section Liabilities &amp; Shares
+         </div>
+         <div class="table-card" style="box-shadow: none;">
+           <table>
+             <thead>
+               <tr>
+                 <th>Layer / Section</th>
+                 <th>Written</th>
+                 <th>Signed</th>
+                 <th>Max Liability</th>
+                 <th>Deposit Share</th>
+               </tr>
+             </thead>
+             <tbody>
+               ${layers.map(ex => `
+                 <tr>
+                   <td style="font-weight: 700;">${escapeHtml(ex.layer)}</td>
+                   <td>${escapeHtml(ex.written_line || r.written_line_pct || '—')}</td>
+                   <td style="font-weight: 700; color: var(--exl-blue);">${escapeHtml(ex.share_of_100 || ex.signed_line || r.signed_line_pct || '—')}</td>
+                   <td style="font-weight: 700;">${escapeHtml(ex.max_liability || '—')}</td>
+                   <td>${escapeHtml(ex.deposit_share || '—')}</td>
+                 </tr>
+               `).join('')}
+             </tbody>
+           </table>
+         </div>
+       </div>`
+    : '';
+
+  const finCards = [
+    { label: 'Deposit Premium Share', val: fin.deposit_premium_share },
+    { label: 'Ceded Premium', val: fin.ceded_premium },
+    { label: 'Ceding Commission', val: fin.ceding_commission },
+    { label: 'Brokerage Deduction', val: fin.brokerage_amount },
+    { label: 'Net Premium to Reinsurer', val: fin.net_premium },
+  ].filter(item => item.val);
+
+  const finHtml = finCards.length > 0
+    ? `<div style="margin-top: 16px;">
+         <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px;">
+           Premium &amp; Brokerage Breakdown
+         </div>
+         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+           ${finCards.map(fc => `
+             <div style="background: #F8FAFC; border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 12px;">
+               <div style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">${escapeHtml(fc.label)}</div>
+               <div style="font-size: 0.94rem; font-weight: 800; color: var(--exl-blue); margin-top: 3px;">${escapeHtml(fc.val)}</div>
+             </div>
+           `).join('')}
+         </div>
+       </div>`
+    : '';
+
+  detailEl.innerHTML = `
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--card-border); padding-bottom: 14px;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <span style="font-size: 0.72rem; font-weight: 800; background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA; padding: 2px 8px; border-radius: 4px;">
+            ${escapeHtml(r.role || 'Subscribing Reinsurer')}
+          </span>
+          ${r.location ? `<span style="font-size: 0.78rem; color: var(--text-muted);">📍 ${escapeHtml(r.location)}</span>` : ''}
+        </div>
+        <h3 style="font-size: 1.18rem; font-weight: 800; color: var(--text); margin-top: 6px;">
+          ${escapeHtml(r.name)}
+        </h3>
+      </div>
+      <button class="btn-audit" id="btn-view-reinsurer-pdf" style="font-size: 0.78rem; padding: 7px 14px;">
+        📍 View on Page ${r.page || 1}
+      </button>
+    </div>
+    ${amendHtml}
+    <div class="cedant-meta-grid" style="margin-top: 14px;">
+      ${stats.map(s => `
+        <div>
+          <div class="cedant-meta-item-label">${escapeHtml(s.label)}</div>
+          <div class="cedant-meta-item-val">${escapeHtml(s.val)}</div>
+        </div>
+      `).join('')}
+    </div>
+    ${layerRowsHtml}
+    ${finHtml}
+  `;
+
+  const viewBtn = document.getElementById('btn-view-reinsurer-pdf');
+  if (viewBtn) {
+    viewBtn.onclick = () => jumpToParticipantEvidence(r.page || 1, r.quote || r.name, `participant-${r.id}`, r.rects || []);
+  }
+}
+
+function jumpToParticipantEvidence(page, quote, fieldId, rects) {
+  setContractSubView('clauses');
+  highlightEvidence(page, quote, fieldId, rects);
+}
+
 function renderQuickJumps(jumps) {
   const strip = document.getElementById('pdf-quick-jump-strip');
   if (!strip) return;
@@ -1836,6 +2233,21 @@ function renderQuickJumps(jumps) {
   });
 }
 
+function toggleElementFilter(elId) {
+  activeElementFilter = (activeElementFilter === elId) ? null : elId;
+  activeCategoryFilter = activeElementFilter ? null : 'all';
+  renderCategoryToolbar(allContractFields);
+  renderContractCards();
+
+  if (activeElementFilter) {
+    const selectedEl = allContractElements.find(e => e.id === activeElementFilter);
+    if (selectedEl && selectedEl.evidence) {
+      const ev = selectedEl.evidence;
+      highlightEvidence(ev.page || 1, ev.quote || '', `element-${selectedEl.id}`, ev.rects || []);
+    }
+  }
+}
+
 function renderCategoryToolbar(fields) {
   const toolbar = document.getElementById('fields-toolbar');
   if (!toolbar) return;
@@ -1843,7 +2255,7 @@ function renderCategoryToolbar(fields) {
 
   const label = document.createElement('span');
   label.style.cssText = 'font-size: 0.78rem; font-weight: 700; color: var(--text-muted); align-self: center; text-transform: uppercase;';
-  label.innerText = 'Category:';
+  label.innerText = 'Filters:';
   toolbar.appendChild(label);
 
   const addFilterBtn = (key, text, isActive) => {
@@ -1857,11 +2269,11 @@ function renderCategoryToolbar(fields) {
   const nonNullFields = fields.filter(f => f.value !== null && f.value !== undefined && f.value !== '');
   const nullCount = fields.length - nonNullFields.length;
 
-  addFilterBtn('all', `Extracted (${nonNullFields.length})`, activeCategoryFilter === 'all');
+  addFilterBtn('all', `Extracted (${nonNullFields.length})`, !activeElementFilter && activeCategoryFilter === 'all');
 
   const overrideCount = nonNullFields.filter(f => f.has_endorsement_override).length;
   if (overrideCount > 0) {
-    addFilterBtn('__overrides__', `⚠️ Overrides (${overrideCount})`, activeCategoryFilter === '__overrides__');
+    addFilterBtn('__overrides__', `⚠️ Overrides (${overrideCount})`, !activeElementFilter && activeCategoryFilter === '__overrides__');
   }
 
   const catCounts = {};
@@ -1876,12 +2288,31 @@ function renderCategoryToolbar(fields) {
   });
 
   catOrder.forEach(cat => {
-    addFilterBtn(cat, `${cat} (${catCounts[cat]})`, activeCategoryFilter === cat);
+    addFilterBtn(cat, `${cat} (${catCounts[cat]})`, !activeElementFilter && activeCategoryFilter === cat);
   });
 
   if (nullCount > 0) {
-    addFilterBtn('__nulls__', `Null / Absent (${nullCount})`, activeCategoryFilter === '__nulls__');
+    addFilterBtn('__nulls__', `Null / Absent (${nullCount})`, !activeElementFilter && activeCategoryFilter === '__nulls__');
   }
+
+  // Append the 9 contract-element presence filters cleanly into the same filter bar
+  (allContractElements || []).forEach(el => {
+    const btn = document.createElement('button');
+    if (el.active) {
+      const isSelected = activeElementFilter === el.id;
+      btn.className = `filter-btn${isSelected ? ' active' : ''}`;
+      const evPage = el.evidence && el.evidence.page ? `Page ${el.evidence.page}` : 'Present';
+      btn.title = `${el.label} present (${evPage}) — click to filter & inspect`;
+      btn.innerText = el.label;
+      btn.onclick = () => toggleElementFilter(el.id);
+    } else {
+      btn.className = 'filter-btn deactivated';
+      btn.disabled = true;
+      btn.title = `${el.label} not present in this contract (Deactivated)`;
+      btn.innerText = el.label;
+    }
+    toolbar.appendChild(btn);
+  });
 }
 
 function renderContractCards() {
@@ -1890,20 +2321,66 @@ function renderContractCards() {
   container.innerHTML = '';
 
   const isNullField = (f) => f.value === null || f.value === undefined || f.value === '';
-  const filtered = activeCategoryFilter === 'all'
-    ? allContractFields.filter(f => !isNullField(f))
-    : activeCategoryFilter === '__nulls__'
-      ? allContractFields.filter(f => isNullField(f))
-      : activeCategoryFilter === '__overrides__'
-        ? allContractFields.filter(f => !isNullField(f) && f.has_endorsement_override)
-        : allContractFields.filter(f => !isNullField(f) && f.category === activeCategoryFilter);
+  let filtered = [];
+
+  if (activeElementFilter) {
+    const selectedEl = allContractElements.find(e => e.id === activeElementFilter);
+    if (selectedEl) {
+      const ev = selectedEl.evidence || {};
+      const evPage = ev.page || 1;
+      const evQuote = ev.quote || '';
+      const evContext = ev.context || '';
+      const evRects = ev.rects || [];
+
+      const spot = document.createElement('div');
+      spot.className = 'field-card selected';
+      spot.id = `card-element-${selectedEl.id}`;
+      spot.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <span style="font-size: 0.72rem; font-weight: 800; color: var(--exl-blue); text-transform: uppercase;">Contract Element · Activated</span>
+          <button style="background: #FFFFFF; border: 1px solid #CBD5E1; color: var(--text-muted); font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; cursor: pointer;" onclick="event.stopPropagation(); toggleElementFilter('${selectedEl.id}')">✕ Clear Filter</button>
+        </div>
+        <div style="font-size: 1rem; font-weight: 800; color: var(--exl-blue); margin-bottom: 4px;">
+          ${escapeHtml(selectedEl.label)}
+        </div>
+        <div style="font-size: 0.82rem; color: #1E293B; line-height: 1.45; background: #F8FAFC; border-left: 3px solid var(--exl-blue); padding: 8px 10px; border-radius: 0 6px 6px 0; margin-top: 6px;">
+          ${escapeHtml(evContext || evQuote || 'Clause present in this treaty.')}
+        </div>
+        <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 0.72rem; color: var(--text-muted);">Detected on <b>Page ${evPage}</b></span>
+          <button class="btn-audit btn-locate-element" style="font-size: 0.72rem; padding: 4px 10px; background: var(--exl-blue);">
+            📍 View on Page ${evPage}
+          </button>
+        </div>
+      `;
+      spot.querySelector('.btn-locate-element').addEventListener('click', (e) => {
+        e.stopPropagation();
+        highlightEvidence(evPage, evQuote, `element-${selectedEl.id}`, evRects);
+      });
+      spot.onclick = () => highlightEvidence(evPage, evQuote, `element-${selectedEl.id}`, evRects);
+      container.appendChild(spot);
+
+      const linkedIds = new Set(selectedEl.linked_field_ids || []);
+      filtered = allContractFields.filter(f => !isNullField(f) && linkedIds.has(f.field_id));
+    }
+  } else {
+    filtered = activeCategoryFilter === 'all'
+      ? allContractFields.filter(f => !isNullField(f))
+      : activeCategoryFilter === '__nulls__'
+        ? allContractFields.filter(f => isNullField(f))
+        : activeCategoryFilter === '__overrides__'
+          ? allContractFields.filter(f => !isNullField(f) && f.has_endorsement_override)
+          : allContractFields.filter(f => !isNullField(f) && f.category === activeCategoryFilter);
+  }
 
   if (filtered.length === 0) {
-    container.innerHTML = `
-      <div style="background: #FFFFFF; border: 1px dashed #CBD5E1; border-radius: 10px; padding: 28px; text-align: center; color: var(--text-muted); margin-top: 12px;">
-        No clauses found in this category.
-      </div>
-    `;
+    if (!activeElementFilter) {
+      container.innerHTML = `
+        <div style="background: #FFFFFF; border: 1px dashed #CBD5E1; border-radius: 10px; padding: 28px; text-align: center; color: var(--text-muted); margin-top: 12px;">
+          No clauses found in this category.
+        </div>
+      `;
+    }
     return;
   }
 
@@ -1993,8 +2470,8 @@ function escapeQuotes(str) {
 
 function filterContractCategory(category, btn) {
   activeCategoryFilter = category;
-  document.querySelectorAll('.fields-toolbar .filter-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
+  activeElementFilter = null;
+  renderCategoryToolbar(allContractFields);
   renderContractCards();
 }
 

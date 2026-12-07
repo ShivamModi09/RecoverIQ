@@ -14,6 +14,8 @@ import fitz  # PyMuPDF
 
 from contract_intelligence.router import DocumentGatekeeper, SmartPageRouter
 from contract_intelligence.schema import CANONICAL_SCHEMA, CANONICAL_FIELD_IDS, SCHEMA_META
+from contract_intelligence.elements import analyze_contract_elements, ELEMENT_DEFINITIONS
+from contract_intelligence.participants import extract_participants_and_cedant
 from src.agents.groq_client import GroqClient
 
 
@@ -425,8 +427,12 @@ class ContractExtractionEngine:
 
         classification = self.classify_document()
 
-        # Gatekeeper rejection: 0 LLM tokens, all 25 canonical fields explicitly null
+        # Gatekeeper rejection: 0 LLM tokens, all 25 canonical fields explicitly null & all 9 elements deactivated
         if not classification["is_reinsurance"]:
+            inactive_elements = [
+                {"id": eid, "label": lbl, "active": False, "linked_field_ids": [], "evidence": None}
+                for eid, lbl, _, _ in ELEMENT_DEFINITIONS
+            ]
             return {
                 "status": "NON_REINSURANCE_DOCUMENT",
                 "document": {
@@ -445,6 +451,24 @@ class ContractExtractionEngine:
                     "endorsement_overrides": 0,
                     "average_confidence_pct": 0.0,
                     "validation_status": "Rejected — Non-Reinsurance Document",
+                },
+                "elements": inactive_elements,
+                "participants": {
+                    "cedant": {
+                        "name": None,
+                        "broker": None,
+                        "order_pct_and_security": None,
+                        "contract_ref": None,
+                        "effective_period": None,
+                        "currency": None,
+                        "net_retention": None,
+                        "total_signed_pct": None,
+                        "security_page": None,
+                        "endorsement_notes": [],
+                    },
+                    "reinsurers": [],
+                    "reinsurer_count": 0,
+                    "status_note": "Non-reinsurance document rejected by gatekeeper.",
                 },
                 "fields": self._empty_schema_fields(),
             }
@@ -604,6 +628,16 @@ class ContractExtractionEngine:
             round(sum(f["confidence"] for f in non_null_fields) / len(non_null_fields) * 100, 1)
             if non_null_fields else 0.0
         )
+        contract_elements = analyze_contract_elements(
+            self.pages_norm, canonical_fields, compute_rects_fn=self._compute_rects
+        )
+        participants_summary = extract_participants_and_cedant(
+            self.doc,
+            self.pages_text,
+            self.pages_norm,
+            canonical_fields,
+            compute_rects_fn=self._compute_rects,
+        )
 
         return {
             "status": "VALID_REINSURANCE_CONTRACT",
@@ -631,6 +665,8 @@ class ContractExtractionEngine:
                 "average_confidence_pct": avg_confidence,
                 "traps_resolved": overrides_count,
             },
+            "elements": contract_elements,
+            "participants": participants_summary,
             "fields": canonical_fields,
         }
 
