@@ -7,16 +7,42 @@ Universal Reinsurance Treaty & MRC Slip Extractor with:
   4. Deterministic PyMuPDF Citation Grounder & Bounding-Box Verifier
 """
 
+import hashlib
 import os
 import re
-from typing import Dict, Any, List, Optional, Tuple
+import time
+from datetime import datetime, timezone
+from typing import Callable, Dict, Any, List, Optional, Tuple
 import fitz  # PyMuPDF
 
 from contract_intelligence.router import DocumentGatekeeper, SmartPageRouter
 from contract_intelligence.schema import CANONICAL_SCHEMA, CANONICAL_FIELD_IDS, SCHEMA_META
 from contract_intelligence.elements import analyze_contract_elements, ELEMENT_DEFINITIONS
 from contract_intelligence.participants import extract_participants_and_cedant
+from contract_intelligence import provenance as prov
 from src.agents.groq_client import GroqClient
+
+ENGINE_VERSION = "1.1.0"
+LLM_PROVIDER = "groq"
+
+# Pipeline configuration (recorded verbatim in every run record)
+PIPELINE_CONFIG: Dict[str, Any] = {
+    "router_max_pages": 8,
+    "router_max_chars": 13500,
+    "context_per_page_cap": 2600,
+    "context_total_cap": 15200,
+    "llm_temperature": 0.0,
+    "llm_max_tokens": 3200,
+    "llm_timeout_s": 45,
+}
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _sha256_text(text: str) -> str:
+    return hashlib.sha256((text or "").encode("utf-8")).hexdigest()
 
 
 def _build_extraction_system_prompt() -> str:
@@ -66,12 +92,21 @@ MODEL_CASCADE: List[Tuple[str, str]] = [
 class ContractExtractionEngine:
     """Universal Reinsurance Contract Intelligence Engine enforcing the 25-field canonical schema."""
 
-    def __init__(self, pdf_path: Optional[str] = None, groq_client: Optional[GroqClient] = None):
+    def __init__(
+        self,
+        pdf_path: Optional[str] = None,
+        groq_client: Optional[GroqClient] = None,
+        client_factory: Optional[Callable[[str], Any]] = None,
+    ):
         self.pdf_path = pdf_path
         self.doc = None
         self.pages_text: List[str] = []
         self.pages_norm: List[str] = []
         self.client = groq_client or GroqClient()
+        # Builds the per-model client for each cascade attempt (injectable for offline tests)
+        self.client_factory = client_factory or (
+            lambda model_id: GroqClient(api_key=self.client.api_key, model=model_id)
+        )
         if pdf_path and os.path.exists(pdf_path):
             self.load_pdf(pdf_path)
 
@@ -171,10 +206,13 @@ class ContractExtractionEngine:
         quote: str,
         claimed_page: Optional[int],
         routed_pages: List[int],
-    ) -> Tuple[Optional[Dict[str, Any]], float]:
-        """Deterministically verifies an LLM-supplied quote against actual PDF pages."""
+    ) -> Tuple[Optional[Dict[str, Any]], float, Optional[str]]:
+        """
+        Deterministically verifies an LLM-supplied quote against actual PDF pages.
+        Returns (evidence, confidence, grounding_method); method is None when ungrounded.
+        """
         if not quote or len(quote.strip()) < 6:
-            return None, 0.0
+            return None, 0.0, None
 
         clean_quote = self._clean_text_for_match(quote).strip('"\'')
         total_pages = len(self.pages_norm)
@@ -207,7 +245,7 @@ class ContractExtractionEngine:
                     "quote": actual_quote,
                     "context": norm_page[ctx_start:ctx_end].strip(),
                     "rects": rects,
-                }, (0.98 if rects else 0.94)
+                }, (0.98 if rects else 0.94), prov.GROUND_EXACT
 
         words = [w for w in clean_quote.split() if w not in ("...", "..", "…")]
         for win_len in (6, 5, 4):
@@ -232,9 +270,9 @@ class ContractExtractionEngine:
                             "quote": actual_quote,
                             "context": norm_page[ctx_start:ctx_end].strip(),
                             "rects": rects,
-                        }, (0.92 if rects else 0.87)
+                        }, (0.92 if rects else 0.87), f"{prov.GROUND_ANCHOR_PREFIX}{win_len}"
 
-        return None, 0.0
+        return None, 0.0, None
 
     def _deterministic_full_pdf_supplement(self, doc_subtype: str) -> Dict[str, Dict[str, Any]]:
         """
@@ -349,7 +387,7 @@ class ContractExtractionEngine:
             cat, label = SCHEMA_META[fid]
             for p_idx, txt in enumerate(self.pages_norm):
                 matched = False
-                for pat in patterns:
+                for pat_idx, pat in enumerate(patterns, start=1):
                     m = re.search(pat, txt, re.IGNORECASE)
                     if m and m.group(1).strip():
                         val = re.sub(r"\s+", " ", m.group(1)).strip().rstrip(".,;")
@@ -375,7 +413,17 @@ class ContractExtractionEngine:
                                 "context": txt[max(0, m.start() - 30):min(len(txt), m.end() + 50)].strip(),
                                 "rects": rects,
                             }],
+                            "provenance": prov.rule_provenance(
+                                rule_id=f"{fid}#{pat_idx}",
+                                pattern=pat,
+                                matched_page=p_idx + 1,
+                                highlighted=bool(rects),
+                            ),
                         }
+                        if val == "Redacted in Source Filing":
+                            found_map[fid]["provenance"]["post_processing"].append(
+                                prov.POST_REDACTION_REPLACED
+                            )
                         matched = True
                         break
                 if matched:
@@ -404,8 +452,8 @@ class ContractExtractionEngine:
         return bool(re.search(r"\*{4,}|\[\s*(?:\*+|\.{3}|omitted|redacted)?\s*\]|indicated with brackets", page_text, re.IGNORECASE))
 
     @staticmethod
-    def _empty_schema_fields() -> List[Dict[str, Any]]:
-        """Returns all 25 canonical fields with value=None (explicit JSON null)."""
+    def _empty_schema_fields(null_reason: str = prov.NULL_GATEKEEPER) -> List[Dict[str, Any]]:
+        """Returns all 25 canonical fields with value=None (explicit JSON null) + null provenance."""
         return [
             {
                 "field_id": fid,
@@ -416,15 +464,164 @@ class ContractExtractionEngine:
                 "has_endorsement_override": False,
                 "override_details": None,
                 "evidence": [],
+                "provenance": prov.null_provenance(null_reason),
             }
             for fid, cat, label, _ in CANONICAL_SCHEMA
         ]
 
-    def extract_contract(self) -> Dict[str, Any]:
-        """Full 4-stage pipeline returning an exact 25-field canonical schema vector."""
+    def _run_llm_cascade(
+        self, user_prompt: str
+    ) -> Tuple[Dict[str, Any], Optional[str], List[Dict[str, Any]], List[Dict[str, Any]]]:
+        """
+        Tries each model in MODEL_CASCADE until one returns a JSON object.
+        Returns (final_response, model_used, attempts_metadata, raw_responses).
+        Every attempt (success or failure) is recorded for the audit trail.
+        """
+        attempts: List[Dict[str, Any]] = []
+        raw_responses: List[Dict[str, Any]] = []
+        final_resp: Dict[str, Any] = {"success": False, "error": "Not run"}
+        model_used: Optional[str] = None
+
+        for model_id, reff in MODEL_CASCADE:
+            client = self.client_factory(model_id)
+            attempt_no = len(attempts) + 1
+            started_at = _utc_now_iso()
+            t0 = time.perf_counter()
+            resp = client.chat_completion(
+                system_prompt=EXTRACTION_SYSTEM_PROMPT,
+                user_prompt=user_prompt,
+                json_mode=True,
+                temperature=PIPELINE_CONFIG["llm_temperature"],
+                timeout=PIPELINE_CONFIG["llm_timeout_s"],
+                max_tokens=PIPELINE_CONFIG["llm_max_tokens"],
+                reasoning_effort=reff,
+            ) or {}
+            latency_ms = int((time.perf_counter() - t0) * 1000)
+
+            ok = bool(resp.get("success")) and isinstance(resp.get("content"), dict)
+            error = None
+            if not ok:
+                error = resp.get("error") or ("non_object_json_content" if resp.get("success") else "unknown_error")
+
+            attempts.append({
+                "attempt": attempt_no,
+                "model": model_id,
+                "reasoning_effort": reff,
+                "temperature": PIPELINE_CONFIG["llm_temperature"],
+                "max_tokens": PIPELINE_CONFIG["llm_max_tokens"],
+                "timeout_s": PIPELINE_CONFIG["llm_timeout_s"],
+                "started_at": started_at,
+                "latency_ms": latency_ms,
+                "success": ok,
+                "error": error,
+                "response_model": resp.get("model"),
+                "usage": resp.get("usage") or {},
+            })
+            raw_responses.append({
+                "attempt": attempt_no,
+                "model": model_id,
+                "success": ok,
+                "error": error,
+                "content": resp.get("content"),
+            })
+            final_resp = resp
+            if ok:
+                model_used = model_id
+                break
+
+        return final_resp, model_used, attempts, raw_responses
+
+    @staticmethod
+    def _sum_usage(attempts: List[Dict[str, Any]]) -> Dict[str, int]:
+        totals = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+        for a in attempts:
+            usage = a.get("usage") or {}
+            for k in totals:
+                v = usage.get(k)
+                if isinstance(v, (int, float)):
+                    totals[k] += int(v)
+        return totals
+
+    @staticmethod
+    def _fields_by_source(fields: List[Dict[str, Any]]) -> Dict[str, int]:
+        counts = {prov.SOURCE_LLM: 0, prov.SOURCE_RULE: 0, prov.SOURCE_NONE: 0}
+        for f in fields:
+            src = (f.get("provenance") or {}).get("source", prov.SOURCE_NONE)
+            counts[src] = counts.get(src, 0) + 1
+        return counts
+
+    @staticmethod
+    def _participants_provenance(participants: Dict[str, Any], fields: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Explains where each Cedant summary value was sourced from (canonical field vs PDF scan)."""
+        by_id = {f["field_id"]: f.get("value") for f in fields}
+        cedant = participants.get("cedant") or {}
+
+        def _from(key: str, candidates: List[str], fallback: str) -> Optional[str]:
+            if cedant.get(key) in (None, "", []):
+                return None
+            for fid in candidates:
+                if by_id.get(fid) is not None:
+                    return f"field:{fid}"
+            return fallback
+
+        return {
+            "method": "deterministic",
+            "module": "contract_intelligence.participants",
+            "cedant_fields": {
+                "name": _from("name", ["contract.reinsured"], "pdf_fallback:cedant_scan"),
+                "broker": _from("broker", ["contract.broker"], "derived"),
+                "order_pct_and_security": _from("order_pct_and_security", ["programme.order_and_security"], "derived"),
+                "contract_ref": _from("contract_ref", ["contract.umr", "contract.reference"], "derived"),
+                "effective_period": _from("effective_period", ["contract.period"], "derived"),
+                "currency": _from("currency", ["contract.currency"], "derived"),
+                "net_retention": _from("net_retention", ["coverage.layer_1_or_sec_a", "quota_share.cession_pct"], "derived"),
+                "total_signed_pct": _from("total_signed_pct", [], "derived:reinsurer_signed_lines"),
+                "security_page": _from("security_page", [], "pdf_scan:security_schedule"),
+                "endorsement_notes": _from("endorsement_notes", [], "pdf_scan:endorsement_pages"),
+            },
+            "reinsurers": "pdf_tables:interests_and_liabilities|part_c|security_schedules",
+        }
+
+    def _llm_block(
+        self,
+        model_used: Optional[str],
+        user_prompt: Optional[str],
+        attempts: List[Dict[str, Any]],
+        discarded_items: List[Dict[str, Any]],
+        skipped_reason: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        return {
+            "provider": LLM_PROVIDER,
+            "invoked": bool(attempts),
+            "skipped_reason": skipped_reason,
+            "model_used": model_used,
+            "cascade": [{"model": m, "reasoning_effort": r} for m, r in MODEL_CASCADE],
+            "system_prompt_sha256": _sha256_text(EXTRACTION_SYSTEM_PROMPT),
+            "user_prompt_sha256": _sha256_text(user_prompt) if user_prompt is not None else None,
+            "user_prompt_chars": len(user_prompt) if user_prompt is not None else 0,
+            "attempts": attempts,
+            "total_usage": self._sum_usage(attempts),
+            "discarded_items": discarded_items,
+        }
+
+    def _run_block(self, started_at: str, t0: float, status: str, trigger: str) -> Dict[str, Any]:
+        return {
+            "engine_version": ENGINE_VERSION,
+            "started_at": started_at,
+            "completed_at": _utc_now_iso(),
+            "duration_ms": int((time.perf_counter() - t0) * 1000),
+            "status": status,
+            "trigger": trigger,
+            "pipeline_config": dict(PIPELINE_CONFIG),
+        }
+
+    def extract_contract(self, trigger: str = "api") -> Dict[str, Any]:
+        """Full 4-stage pipeline returning an exact 25-field canonical schema vector with provenance."""
         if not self.pages_text:
             raise ValueError("No PDF loaded")
 
+        started_at = _utc_now_iso()
+        t0 = time.perf_counter()
         classification = self.classify_document()
 
         # Gatekeeper rejection: 0 LLM tokens, all 25 canonical fields explicitly null & all 9 elements deactivated
@@ -433,8 +630,10 @@ class ContractExtractionEngine:
                 {"id": eid, "label": lbl, "active": False, "linked_field_ids": [], "evidence": None}
                 for eid, lbl, _, _ in ELEMENT_DEFINITIONS
             ]
+            empty_fields = self._empty_schema_fields()
+            status = "NON_REINSURANCE_DOCUMENT"
             return {
-                "status": "NON_REINSURANCE_DOCUMENT",
+                "status": status,
                 "document": {
                     "filename": os.path.basename(self.pdf_path) if self.pdf_path else "document.pdf",
                     "pages": len(self.pages_text),
@@ -451,6 +650,7 @@ class ContractExtractionEngine:
                     "endorsement_overrides": 0,
                     "average_confidence_pct": 0.0,
                     "validation_status": "Rejected — Non-Reinsurance Document",
+                    "fields_by_source": self._fields_by_source(empty_fields),
                 },
                 "elements": inactive_elements,
                 "participants": {
@@ -470,13 +670,25 @@ class ContractExtractionEngine:
                     "reinsurer_count": 0,
                     "status_note": "Non-reinsurance document rejected by gatekeeper.",
                 },
-                "fields": self._empty_schema_fields(),
+                "fields": empty_fields,
+                "summary_provenance": {"umr": None, "cedant": None, "document_type": "classification"},
+                "classification": dict(classification),
+                "routing": None,
+                "llm": self._llm_block(None, None, [], [], skipped_reason="document_rejected_by_gatekeeper"),
+                "llm_trace": {"system_prompt": None, "user_prompt": None, "responses": []},
+                "run": self._run_block(started_at, t0, status, trigger),
             }
 
         # Stage 1: Smart Page Router
-        routing = self.route_pages(max_pages=8, max_chars=13500)
+        routing = self.route_pages(
+            max_pages=PIPELINE_CONFIG["router_max_pages"], max_chars=PIPELINE_CONFIG["router_max_chars"]
+        )
         routed_pages = routing["selected_pages"]
-        routed_context = self._build_routed_context(routed_pages, per_page_cap=2600, total_cap=15200)
+        routed_context = self._build_routed_context(
+            routed_pages,
+            per_page_cap=PIPELINE_CONFIG["context_per_page_cap"],
+            total_cap=PIPELINE_CONFIG["context_total_cap"],
+        )
 
         # Stage 2: Single-pass Semantic LLM Extraction across 25 canonical fields
         user_prompt = (
@@ -485,22 +697,9 @@ class ContractExtractionEngine:
             f"{routed_context}"
         )
 
-        llm_resp: Dict[str, Any] = {"success": False, "error": "Not run"}
-        active_model = self.client.model
-        for model_id, reff in MODEL_CASCADE:
-            client = GroqClient(api_key=self.client.api_key, model=model_id)
-            llm_resp = client.chat_completion(
-                system_prompt=EXTRACTION_SYSTEM_PROMPT,
-                user_prompt=user_prompt,
-                json_mode=True,
-                temperature=0.0,
-                timeout=45,
-                max_tokens=3200,
-                reasoning_effort=reff,
-            )
-            if llm_resp.get("success") and isinstance(llm_resp.get("content"), dict):
-                active_model = model_id
-                break
+        llm_resp, model_used, llm_attempts, llm_raw_responses = self._run_llm_cascade(user_prompt)
+        llm_ok = model_used is not None
+        active_model = model_used or self.client.model
 
         full_text_low = " ".join(self.pages_norm).lower()
         doc_has_amendment_markers = any(
@@ -510,49 +709,90 @@ class ContractExtractionEngine:
         doc_has_redactions = self._page_has_redaction(" ".join(self.pages_norm))
 
         extracted_by_id: Dict[str, Dict[str, Any]] = {}
+        # Every LLM candidate that did not become the final value, keyed by field id
+        llm_rejections: Dict[str, List[Dict[str, Any]]] = {}
+        discarded_items: List[Dict[str, Any]] = []
         doc_summary: Dict[str, Any] = {}
         extraction_mode = f"Semantic LLM ({active_model}) + PyMuPDF Grounded"
-        token_usage = llm_resp.get("usage", {})
+        token_usage = llm_resp.get("usage", {}) if llm_ok else {}
 
-        if llm_resp.get("success") and isinstance(llm_resp.get("content"), dict):
+        def _reject(fid: str, reason: str, raw_val: Any, **extra: Any) -> None:
+            llm_rejections.setdefault(fid, []).append(
+                prov.rejected_candidate(prov.SOURCE_LLM, reason, raw_val, model=active_model, **extra)
+            )
+
+        if llm_ok:
             raw_content = llm_resp["content"]
             doc_summary = raw_content.get("summary") or raw_content.get("document_summary") or {}
             raw_items = raw_content.get("fields", []) or []
 
-            for item in raw_items:
+            for idx, item in enumerate(raw_items):
                 if not isinstance(item, dict):
+                    discarded_items.append({"index": idx, "raw_id": None, "reason": prov.REJECT_NOT_A_DICT})
                     continue
                 fid = str(item.get("id") or item.get("field_id") or "").strip()
-                if fid not in SCHEMA_META or fid in extracted_by_id:
+                if fid not in SCHEMA_META:
+                    discarded_items.append({"index": idx, "raw_id": fid or None, "reason": prov.REJECT_UNKNOWN_ID})
                     continue
 
                 raw_val = item.get("val") if "val" in item else item.get("value")
+                quote = str(item.get("q") or item.get("verbatim_quote") or "").strip()
+                raw_page = item.get("pg") if item.get("pg") is not None else item.get("page")
+                raw_ov = item.get("ov") if "ov" in item else item.get("has_endorsement_override")
+                raw_note = item.get("ov_note") if "ov_note" in item else item.get("override_details")
+                llm_raw = {"val": raw_val, "pg": raw_page, "q": quote or None, "ov": raw_ov, "ov_note": raw_note}
+
+                if fid in extracted_by_id:
+                    _reject(fid, prov.REJECT_DUPLICATE, raw_val)
+                    continue
                 if self._is_null_or_absent(raw_val):
+                    _reject(fid, prov.REJECT_NULL, raw_val)
                     continue
                 val = str(raw_val).strip()
 
                 if "redacted" in val.lower() and not doc_has_redactions:
+                    _reject(fid, prov.REJECT_REDACTED_DOC, raw_val)
                     continue
 
-                quote = str(item.get("q") or item.get("verbatim_quote") or "").strip()
-                claimed_page = item.get("pg") if item.get("pg") is not None else item.get("page")
                 try:
-                    claimed_page = int(claimed_page) if claimed_page is not None else None
+                    claimed_page = int(raw_page) if raw_page is not None else None
                 except (ValueError, TypeError):
                     claimed_page = None
 
-                evidence, conf = self._ground_quote(quote, claimed_page, routed_pages)
+                evidence, conf, ground_method = self._ground_quote(quote, claimed_page, routed_pages)
                 if not evidence:
+                    _reject(fid, prov.REJECT_UNGROUNDED, raw_val, claimed_page=claimed_page, quote=quote or None)
                     continue
 
                 if "redacted" in val.lower():
                     ev_page_txt = self.pages_norm[evidence["page"] - 1]
                     if not self._page_has_redaction(ev_page_txt):
+                        _reject(fid, prov.REJECT_REDACTED_PAGE, raw_val, matched_page=evidence["page"])
                         continue
 
-                is_override = bool(item.get("ov") if "ov" in item else item.get("has_endorsement_override")) and doc_has_amendment_markers
-                raw_note = item.get("ov_note") if "ov_note" in item else item.get("override_details")
+                ov_said = bool(raw_ov)
+                is_override = ov_said and doc_has_amendment_markers
                 override_details = str(raw_note).strip() if (is_override and raw_note) else None
+
+                grounding = {
+                    "method": ground_method,
+                    "claimed_page": claimed_page,
+                    "matched_page": evidence["page"],
+                    "page_drift": (evidence["page"] - claimed_page) if claimed_page is not None else None,
+                    "highlighted": bool(evidence.get("rects")),
+                }
+                field_prov = prov.llm_provenance(
+                    model=active_model,
+                    llm_raw=llm_raw,
+                    grounding=grounding,
+                    override_flag={
+                        "llm_said": ov_said,
+                        "accepted": is_override,
+                        "doc_has_amendment_markers": doc_has_amendment_markers,
+                    },
+                )
+                # Share the list so earlier rejected / later duplicate LLM candidates stay attached
+                field_prov["rejected_candidates"] = llm_rejections.setdefault(fid, [])
 
                 cat, label = SCHEMA_META[fid]
                 extracted_by_id[fid] = {
@@ -564,6 +804,7 @@ class ContractExtractionEngine:
                     "has_endorsement_override": is_override,
                     "override_details": override_details,
                     "evidence": [evidence],
+                    "provenance": field_prov,
                 }
         else:
             extraction_mode = f"Deterministic Anchor Fallback (LLM unavailable: {llm_resp.get('error', 'unknown')})"
@@ -572,56 +813,117 @@ class ContractExtractionEngine:
         det_anchors = self._deterministic_full_pdf_supplement(classification["document_type"])
         for fid, det_field in det_anchors.items():
             if fid not in extracted_by_id:
+                det_field["provenance"]["rejected_candidates"] = llm_rejections.setdefault(fid, [])
                 extracted_by_id[fid] = det_field
+            else:
+                # Rule also matched, but the grounded LLM value takes precedence — keep the rule value on record
+                det_rule = det_field["provenance"]["rule"]
+                extracted_by_id[fid]["provenance"]["rejected_candidates"].append(
+                    prov.rejected_candidate(
+                        prov.SOURCE_RULE,
+                        prov.REJECT_LOWER_PRIORITY,
+                        det_field["value"],
+                        rule_id=det_rule["rule_id"],
+                        matched_page=det_rule["matched_page"],
+                    )
+                )
+
+        # Values removed by post-processing guards, keyed by the field they were removed from
+        post_removed: Dict[str, Dict[str, Any]] = {}
 
         # Guard against UMR vs Contract Reference cross-copying / false positives
         has_umr_label = ("unique market reference" in full_text_low) or bool(re.search(r"\bumr\b", full_text_low))
         if "contract.umr" in extracted_by_id and not has_umr_label:
             # No UMR label in PDF -> belongs in contract.reference (or nowhere)
             umr_entry = extracted_by_id.pop("contract.umr")
+            umr_src = umr_entry["provenance"]["source"]
             if "contract.reference" not in extracted_by_id:
                 cat, label = SCHEMA_META["contract.reference"]
                 umr_entry["field_id"] = "contract.reference"
                 umr_entry["category"] = cat
                 umr_entry["label"] = label
+                umr_entry["provenance"]["post_processing"].append(prov.POST_REMAPPED_FROM_UMR)
+                # Keep any rejected candidates originally targeted at contract.reference
+                umr_entry["provenance"]["rejected_candidates"] = (
+                    list(umr_entry["provenance"]["rejected_candidates"])
+                    + list(llm_rejections.get("contract.reference", []))
+                )
                 extracted_by_id["contract.reference"] = umr_entry
+                post_removed["contract.umr"] = prov.rejected_candidate(
+                    umr_src, prov.REJECT_REMAPPED_TO_REF, umr_entry["value"]
+                )
+            else:
+                post_removed["contract.umr"] = prov.rejected_candidate(
+                    umr_src, prov.REJECT_NO_UMR_LABEL, umr_entry["value"]
+                )
 
         if "contract.umr" in extracted_by_id and "contract.reference" in extracted_by_id:
             u_val = extracted_by_id["contract.umr"]["value"].strip().lower()
             r_val = extracted_by_id["contract.reference"]["value"].strip().lower()
             if u_val == r_val:
                 # Same token duplicated across both fields -> remove contract.reference
-                extracted_by_id.pop("contract.reference", None)
+                ref_entry = extracted_by_id.pop("contract.reference")
+                post_removed["contract.reference"] = prov.rejected_candidate(
+                    ref_entry["provenance"]["source"], prov.REJECT_DUP_OF_UMR, ref_entry["value"]
+                )
 
         # Normalize to exact 25-field CANONICAL_SCHEMA order (None when absent)
         canonical_fields: List[Dict[str, Any]] = []
         for fid, cat, label, _ in CANONICAL_SCHEMA:
             if fid in extracted_by_id:
                 canonical_fields.append(extracted_by_id[fid])
+                continue
+
+            rejected = list(llm_rejections.get(fid, []))
+            if fid in post_removed:
+                rejected.append(post_removed[fid])
+                null_reason = prov.NULL_POST_PROCESSING
+            elif not llm_ok:
+                null_reason = prov.NULL_LLM_UNAVAILABLE_NO_RULE
+            elif any(r["reason"] != prov.REJECT_NULL for r in rejected):
+                null_reason = prov.NULL_LLM_REJECTED_NO_RULE
+            elif rejected:
+                null_reason = prov.NULL_LLM_NULL_NO_RULE
             else:
-                canonical_fields.append({
-                    "field_id": fid,
-                    "category": cat,
-                    "label": label,
-                    "value": None,
-                    "confidence": 0.0,
-                    "has_endorsement_override": False,
-                    "override_details": None,
-                    "evidence": [],
-                })
+                null_reason = prov.NULL_LLM_OMITTED_NO_RULE
+
+            canonical_fields.append({
+                "field_id": fid,
+                "category": cat,
+                "label": label,
+                "value": None,
+                "confidence": 0.0,
+                "has_endorsement_override": False,
+                "override_details": None,
+                "evidence": [],
+                "provenance": prov.null_provenance(null_reason, rejected),
+            })
 
         non_null_fields = [f for f in canonical_fields if f["value"] is not None]
         null_count = len(canonical_fields) - len(non_null_fields)
 
         umr_val = doc_summary.get("umr") or doc_summary.get("umr_or_ref")
+        umr_source = "llm_summary"
         if not umr_val or umr_val in ("N/A", "None"):
-            umr_f = extracted_by_id.get("contract.umr") or extracted_by_id.get("contract.reference")
-            umr_val = umr_f["value"] if umr_f else "N/A"
+            if "contract.umr" in extracted_by_id:
+                umr_val, umr_source = extracted_by_id["contract.umr"]["value"], "field:contract.umr"
+            elif "contract.reference" in extracted_by_id:
+                umr_val, umr_source = extracted_by_id["contract.reference"]["value"], "field:contract.reference"
+            else:
+                umr_val, umr_source = "N/A", "default"
 
         cedant_val = doc_summary.get("cedant") or doc_summary.get("cedant_name")
+        cedant_source = "llm_summary"
         if not cedant_val or cedant_val in ("N/A", "None"):
             ced_f = extracted_by_id.get("contract.reinsured")
-            cedant_val = ced_f["value"] if ced_f else "Unspecified Cedant"
+            if ced_f:
+                cedant_val, cedant_source = ced_f["value"], "field:contract.reinsured"
+            else:
+                cedant_val, cedant_source = "Unspecified Cedant", "default"
+
+        doc_type_val = doc_summary.get("type") or doc_summary.get("contract_type")
+        doc_type_source = "llm_summary" if doc_type_val else "classification"
+        doc_type_val = doc_type_val or classification["document_type"]
 
         overrides_count = sum(1 for f in non_null_fields if f.get("has_endorsement_override"))
         avg_confidence = (
@@ -638,15 +940,17 @@ class ContractExtractionEngine:
             canonical_fields,
             compute_rects_fn=self._compute_rects,
         )
+        participants_summary["provenance"] = self._participants_provenance(participants_summary, canonical_fields)
 
+        status = "VALID_REINSURANCE_CONTRACT"
         return {
-            "status": "VALID_REINSURANCE_CONTRACT",
+            "status": status,
             "document": {
                 "filename": os.path.basename(self.pdf_path) if self.pdf_path else "contract.pdf",
                 "pages": len(self.pages_text),
                 "umr": umr_val,
                 "cedant": cedant_val,
-                "document_type": doc_summary.get("type") or doc_summary.get("contract_type") or classification["document_type"],
+                "document_type": doc_type_val,
                 "status": "Verified" if non_null_fields else "Needs Review",
                 "endorsements_detected": overrides_count,
                 "is_valid_reinsurance": True,
@@ -664,10 +968,26 @@ class ContractExtractionEngine:
                 "endorsement_overrides": overrides_count,
                 "average_confidence_pct": avg_confidence,
                 "traps_resolved": overrides_count,
+                "fields_by_source": self._fields_by_source(canonical_fields),
             },
             "elements": contract_elements,
             "participants": participants_summary,
             "fields": canonical_fields,
+            "summary_provenance": {
+                "umr": umr_source,
+                "cedant": cedant_source,
+                "document_type": doc_type_source,
+            },
+            "classification": dict(classification),
+            "routing": {k: v for k, v in routing.items() if k != "quick_jumps"},
+            "llm": self._llm_block(model_used, user_prompt, llm_attempts, discarded_items),
+            # Full replay material (prompts + raw responses); persisted separately, never sent to the UI
+            "llm_trace": {
+                "system_prompt": EXTRACTION_SYSTEM_PROMPT,
+                "user_prompt": user_prompt,
+                "responses": llm_raw_responses,
+            },
+            "run": self._run_block(started_at, t0, status, trigger),
         }
 
 

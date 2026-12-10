@@ -16,9 +16,56 @@ import base64
 from src.agents.treaty_agent import TreatyIntelligenceAgent
 from src.agents.explainer_agent import ReconciliationExplainerAgent
 from contract_intelligence.extractor import ContractExtractionEngine
+from contract_intelligence.record import ui_response
+from contract_intelligence.store import (
+    LocalJsonStore,
+    is_valid_document_id,
+    is_valid_run_id,
+    persist_extraction,
+)
+import re
 import fitz
 
 PORT = 8080
+
+_EXTRACTION_STORE = None
+
+
+def get_extraction_store() -> LocalJsonStore:
+    """Lazily creates the store (root = $RECOVERIQ_EXTRACTION_STORE or data/extractions)."""
+    global _EXTRACTION_STORE
+    if _EXTRACTION_STORE is None:
+        _EXTRACTION_STORE = LocalJsonStore()
+    return _EXTRACTION_STORE
+
+
+def sanitize_upload_filename(name: str) -> str:
+    """Strips any directory components / unsafe characters so uploads stay inside the upload dir."""
+    base = os.path.basename(str(name or "").replace("\\", "/")).strip()
+    base = re.sub(r"[^A-Za-z0-9._\- ()]", "_", base).strip(". ")
+    if not base:
+        base = "uploaded_contract.pdf"
+    if not base.lower().endswith(".pdf"):
+        base += ".pdf"
+    return base[:180]
+
+
+def run_and_persist_extraction(pdf_path: str, original_filename: str, trigger: str) -> dict:
+    """Runs the engine, persists the run record, and returns the UI payload (+ persistence block)."""
+    engine = ContractExtractionEngine(pdf_path)
+    result = engine.extract_contract(trigger=trigger)
+    if "document" in result:
+        result["document"]["filename"] = original_filename
+        result["document"]["pages"] = len(engine.pages_text)
+    try:
+        record, uris = persist_extraction(result, pdf_path, original_filename, store=get_extraction_store())
+        persistence = {"persisted": True, "warnings": record.get("warnings", []), **uris}
+    except Exception as e:  # persistence must never break the analyst UI
+        print(f"Error persisting extraction for {original_filename}: {e}")
+        persistence = {"persisted": False, "error": str(e)}
+    payload = ui_response(result)
+    payload["persistence"] = persistence
+    return payload
 
 treaty_agent = TreatyIntelligenceAgent()
 explainer_agent = ReconciliationExplainerAgent()
@@ -114,7 +161,7 @@ class RecoverIQHandler(http.server.SimpleHTTPRequestHandler):
 
         elif self.path == "/api/contract/upload":
             global ACTIVE_PDF_PATH, ACTIVE_FITZ_DOC, CACHED_EXTRACTION
-            fname = req_data.get("filename", "uploaded_contract.pdf")
+            fname = sanitize_upload_filename(req_data.get("filename", "uploaded_contract.pdf"))
             b64_data = req_data.get("file_base64", "")
             upload_dir = "data/uploaded_contracts"
             os.makedirs(upload_dir, exist_ok=True)
@@ -137,12 +184,8 @@ class RecoverIQHandler(http.server.SimpleHTTPRequestHandler):
                     ACTIVE_PDF_PATH = DEFAULT_PDF_PATH
                     ACTIVE_FITZ_DOC = fitz.open(DEFAULT_PDF_PATH)
 
-            engine = ContractExtractionEngine(ACTIVE_PDF_PATH)
-            extraction_result = engine.extract_contract()
-            if "document" in extraction_result:
-                extraction_result["document"]["filename"] = fname
-                extraction_result["document"]["pages"] = len(engine.pages_text)
-            CACHED_EXTRACTION = extraction_result
+            display_name = fname if ACTIVE_PDF_PATH != DEFAULT_PDF_PATH else os.path.basename(DEFAULT_PDF_PATH)
+            CACHED_EXTRACTION = run_and_persist_extraction(ACTIVE_PDF_PATH, display_name, trigger="upload")
 
             self.send_response(200)
             self.send_header("Content-type", "application/json")
@@ -194,8 +237,9 @@ class RecoverIQHandler(http.server.SimpleHTTPRequestHandler):
             global CACHED_EXTRACTION, ACTIVE_PDF_PATH, ACTIVE_FITZ_DOC
             ACTIVE_PDF_PATH = DEFAULT_PDF_PATH
             ACTIVE_FITZ_DOC = fitz.open(DEFAULT_PDF_PATH)
-            engine = ContractExtractionEngine(DEFAULT_PDF_PATH)
-            CACHED_EXTRACTION = engine.extract_contract()
+            CACHED_EXTRACTION = run_and_persist_extraction(
+                DEFAULT_PDF_PATH, os.path.basename(DEFAULT_PDF_PATH), trigger="sample"
+            )
 
             self.send_response(200)
             self.send_header("Content-type", "application/json")
@@ -255,8 +299,61 @@ class RecoverIQHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps(summary).encode("utf-8"))
             return
 
+        elif self.path.split("?", 1)[0].rstrip("/").startswith("/api/extractions"):
+            self._handle_extractions_get(self.path.split("?", 1)[0].rstrip("/"))
+            return
+
         else:
             super().do_GET()
+
+    def _send_json(self, payload, status: int = 200):
+        self.send_response(status)
+        self.send_header("Content-type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(payload).encode("utf-8"))
+
+    def _handle_extractions_get(self, path: str):
+        """
+        Read-only access to persisted contract extraction records:
+          GET /api/extractions                                  -> document catalog
+          GET /api/extractions/<document_id>                    -> latest record
+          GET /api/extractions/<document_id>/runs               -> run ids
+          GET /api/extractions/<document_id>/runs/<run_id>      -> specific run record
+        """
+        parts = [p for p in path.split("/") if p][2:]  # drop 'api', 'extractions'
+        store = get_extraction_store()
+
+        if not parts:
+            self._send_json({"documents": store.list_documents()})
+            return
+
+        document_id = parts[0]
+        if not is_valid_document_id(document_id):
+            self._send_json({"error": "Invalid document_id"}, 400)
+            return
+
+        if len(parts) == 1:
+            record = store.get_latest(document_id)
+        elif len(parts) == 2 and parts[1] == "runs":
+            runs = store.list_runs(document_id)
+            if not runs:
+                self._send_json({"error": "Document not found"}, 404)
+                return
+            self._send_json({"document_id": document_id, "runs": runs})
+            return
+        elif len(parts) == 3 and parts[1] == "runs":
+            if not is_valid_run_id(parts[2]):
+                self._send_json({"error": "Invalid run_id"}, 400)
+                return
+            record = store.get_run(document_id, parts[2])
+        else:
+            self._send_json({"error": "Not found"}, 404)
+            return
+
+        if record is None:
+            self._send_json({"error": "Record not found"}, 404)
+            return
+        self._send_json(record)
 
 def run(port=PORT):
     # Allow socket reuse so restarts don't fail with Address Already in Use

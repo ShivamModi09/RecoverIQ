@@ -9,6 +9,9 @@ __pycache__/
 data/uploaded_contracts/*
 !data/uploaded_contracts/.gitkeep
 
+# Persisted contract extraction records (local JSON store; future: S3)
+data/extractions/
+
 # Subpackage cache
 contract_intelligence/__pycache__/
 

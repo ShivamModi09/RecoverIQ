@@ -120,8 +120,9 @@ def evaluate_suite(
     only_file: Optional[str] = None,
     pace_seconds: int = 20,
     verbose: bool = True,
+    persist: bool = False,
 ) -> Dict[str, Any]:
-    """Runs 1-to-1 evaluation across the CSV Ground Truth suite."""
+    """Runs 1-to-1 evaluation across the CSV Ground Truth suite (optionally persisting each run record)."""
     if not os.path.exists(gt_csv):
         raise FileNotFoundError(f"Ground truth CSV not found at {gt_csv}")
 
@@ -153,8 +154,12 @@ def evaluate_suite(
             llm_calls += 1
 
         t0 = time.time()
-        res = engine.extract_contract()
+        res = engine.extract_contract(trigger="evaluation")
         dt = time.time() - t0
+        if persist:
+            from contract_intelligence.store import persist_extraction
+            _, uris = persist_extraction(res, pdf_path, fname)
+            print(f"   [persisted] {uris['record_uri']}")
 
         sc = score_document(gt_by_file[fname], res)
         tok = res.get("document", {}).get("llm_token_usage", {}).get("total_tokens", 0)
@@ -183,5 +188,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="1-to-1 25-Field RecoverIQ Evaluation Suite")
     parser.add_argument("--file", type=str, default=None, help="Evaluate single PDF filename")
     parser.add_argument("--pace", type=int, default=20, help="Seconds to pause between LLM calls (default 20s)")
+    parser.add_argument("--persist", action="store_true", help="Save each run record to the extraction store")
     args = parser.parse_args()
-    evaluate_suite(only_file=args.file, pace_seconds=args.pace)
+    evaluate_suite(only_file=args.file, pace_seconds=args.pace, persist=args.persist)

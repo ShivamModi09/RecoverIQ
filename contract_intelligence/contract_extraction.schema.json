@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recoveriq.local/schemas/contract_extraction/1.0.0",
+  "title": "RecoverIQ Contract Extraction Record",
+  "description": "One persisted Contract Intelligence run for one PDF. Consumed by downstream agents.",
+  "type": "object",
+  "required": [
+    "record_type", "record_schema_version", "canonical_schema", "document", "run",
+    "classification", "routing", "llm", "summary", "fields", "elements", "participants", "kpis", "warnings"
+  ],
+  "properties": {
+    "record_type": { "const": "contract_extraction" },
+    "record_schema_version": { "type": "string", "pattern": "^1\\.\\d+\\.\\d+$" },
+    "canonical_schema": {
+      "type": "object",
+      "required": ["version", "hash", "field_count"],
+      "properties": {
+        "version": { "type": "string" },
+        "hash": { "$ref": "#/$defs/sha256" },
+        "field_count": { "const": 25 }
+      }
+    },
+    "document": {
+      "type": "object",
+      "required": ["document_id", "sha256", "original_filename", "file_size_bytes", "page_count", "source_uri", "pdf_metadata"],
+      "properties": {
+        "document_id": { "type": "string", "pattern": "^doc_[0-9a-f]{16}$" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "original_filename": { "type": "string" },
+        "file_size_bytes": { "type": "integer", "minimum": 0 },
+        "page_count": { "type": ["integer", "null"], "minimum": 0 },
+        "source_uri": { "type": ["string", "null"] },
+        "pdf_metadata": { "type": "object" }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["run_id", "status", "trigger", "started_at", "completed_at", "duration_ms", "engine", "pipeline_config"],
+      "properties": {
+        "run_id": { "type": "string", "pattern": "^run_\\d{8}T\\d{6}Z_[0-9a-f]{6}$" },
+        "status": { "enum": ["VALID_REINSURANCE_CONTRACT", "NON_REINSURANCE_DOCUMENT"] },
+        "trigger": { "type": ["string", "null"] },
+        "started_at": { "type": "string" },
+        "completed_at": { "type": "string" },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "extraction_mode": { "type": ["string", "null"] },
+        "engine": {
+          "type": "object",
+          "required": ["version", "git_commit", "git_dirty"],
+          "properties": {
+            "version": { "type": "string" },
+            "git_commit": { "type": ["string", "null"] },
+            "git_dirty": { "type": ["boolean", "null"] }
+          }
+        },
+        "pipeline_config": { "type": "object" }
+      }
+    },
+    "classification": {
+      "type": "object",
+      "required": ["is_reinsurance", "document_type"],
+      "properties": {
+        "is_reinsurance": { "type": "boolean" },
+        "document_type": { "type": "string" }
+      }
+    },
+    "routing": {
+      "type": ["object", "null"],
+      "properties": {
+        "selected_pages": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+        "total_pages": { "type": "integer" },
+        "estimated_tokens": { "type": "integer" },
+        "reduction_pct": { "type": "number" }
+      }
+    },
+    "llm": {
+      "type": "object",
+      "required": ["provider", "invoked", "model_used", "system_prompt_sha256", "user_prompt_sha256", "attempts", "total_usage", "discarded_items", "raw_trace_ref"],
+      "properties": {
+        "provider": { "type": "string" },
+        "invoked": { "type": "boolean" },
+        "skipped_reason": { "type": ["string", "null"] },
+        "model_used": { "type": ["string", "null"] },
+        "system_prompt_sha256": { "$ref": "#/$defs/sha256" },
+        "user_prompt_sha256": { "anyOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["attempt", "model", "success", "error", "latency_ms", "usage"],
+            "properties": {
+              "attempt": { "type": "integer", "minimum": 1 },
+              "model": { "type": "string" },
+              "reasoning_effort": { "type": ["string", "null"] },
+              "success": { "type": "boolean" },
+              "error": { "type": ["string", "null"] },
+              "latency_ms": { "type": "integer", "minimum": 0 },
+              "response_model": { "type": ["string", "null"] },
+              "usage": { "type": "object" }
+            }
+          }
+        },
+        "total_usage": {
+          "type": "object",
+          "required": ["prompt_tokens", "completion_tokens", "total_tokens"],
+          "properties": {
+            "prompt_tokens": { "type": "integer", "minimum": 0 },
+            "completion_tokens": { "type": "integer", "minimum": 0 },
+            "total_tokens": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "discarded_items": { "type": "array" },
+        "raw_trace_ref": { "type": ["string", "null"] }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["umr", "cedant", "document_type"],
+      "properties": {
+        "umr": { "$ref": "#/$defs/sourcedValue" },
+        "cedant": { "$ref": "#/$defs/sourcedValue" },
+        "document_type": { "$ref": "#/$defs/sourcedValue" }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "minItems": 25,
+      "maxItems": 25,
+      "items": { "$ref": "#/$defs/field" }
+    },
+    "elements": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "active", "linked_field_ids", "evidence"],
+        "properties": {
+          "id": { "type": "string" },
+          "active": { "type": "boolean" },
+          "evidence": { "anyOf": [{ "$ref": "#/$defs/evidence" }, { "type": "null" }] }
+        }
+      }
+    },
+    "participants": {
+      "type": "object",
+      "required": ["cedant", "reinsurers", "reinsurer_count"]
+    },
+    "kpis": {
+      "type": "object",
+      "required": ["schema_fields_total", "total_fields_extracted", "null_fields_count", "fields_by_source"]
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+
+    "sourcedValue": {
+      "type": "object",
+      "required": ["value", "source"],
+      "properties": {
+        "value": { "type": ["string", "null"] },
+        "source": { "type": ["string", "null"] }
+      }
+    },
+
+    "evidence": {
+      "type": "object",
+      "required": ["page", "quote", "context"],
+      "properties": {
+        "page": { "type": "integer", "minimum": 1 },
+        "quote": { "type": "string" },
+        "context": { "type": "string" }
+      },
+      "not": { "required": ["rects"] }
+    },
+
+    "rejectedCandidate": {
+      "type": "object",
+      "required": ["source", "reason", "raw_val"],
+      "properties": {
+        "source": { "enum": ["llm", "deterministic_rule"] },
+        "reason": { "type": "string" }
+      }
+    },
+
+    "provenance": {
+      "type": "object",
+      "required": ["source", "model", "llm_raw", "rule", "grounding", "override_flag", "post_processing", "rejected_candidates", "null_reason"],
+      "properties": {
+        "source": { "enum": ["llm", "deterministic_rule", "none"] },
+        "model": { "type": ["string", "null"] },
+        "llm_raw": { "type": ["object", "null"] },
+        "rule": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["rule_id", "pattern", "matched_page"],
+              "properties": {
+                "rule_id": { "type": "string", "pattern": "^[a-z_.0-9]+#\\d+$" },
+                "pattern": { "type": "string" },
+                "matched_page": { "type": "integer", "minimum": 1 }
+              }
+            }
+          ]
+        },
+        "grounding": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["method", "matched_page", "highlighted"],
+              "properties": {
+                "method": { "type": "string", "pattern": "^(exact_quote|anchor_window_\\d+|regex_match)$" },
+                "claimed_page": { "type": ["integer", "null"] },
+                "matched_page": { "type": "integer", "minimum": 1 },
+                "page_drift": { "type": ["integer", "null"] },
+                "highlighted": { "type": "boolean" }
+              }
+            }
+          ]
+        },
+        "override_flag": { "type": ["object", "null"] },
+        "post_processing": { "type": "array", "items": { "type": "string" } },
+        "rejected_candidates": { "type": "array", "items": { "$ref": "#/$defs/rejectedCandidate" } },
+        "null_reason": { "type": ["string", "null"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "source": { "const": "llm" } } },
+          "then": { "properties": { "model": { "type": "string" }, "llm_raw": { "type": "object" }, "grounding": { "type": "object" }, "null_reason": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "source": { "const": "deterministic_rule" } } },
+          "then": { "properties": { "rule": { "type": "object" }, "grounding": { "type": "object" }, "null_reason": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "source": { "const": "none" } } },
+          "then": { "properties": { "null_reason": { "type": "string" } } }
+        }
+      ]
+    },
+
+    "field": {
+      "type": "object",
+      "required": ["field_id", "category", "label", "value", "confidence", "has_endorsement_override", "override_details", "evidence", "provenance"],
+      "properties": {
+        "field_id": { "type": "string" },
+        "category": { "type": "string" },
+        "label": { "type": "string" },
+        "value": { "type": ["string", "null"] },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "has_endorsement_override": { "type": "boolean" },
+        "override_details": { "type": ["string", "null"] },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "value": { "type": "null" } } },
+          "then": { "properties": { "evidence": { "maxItems": 0 }, "provenance": { "properties": { "source": { "const": "none" } } } } },
+          "else": { "properties": { "evidence": { "minItems": 1 }, "provenance": { "properties": { "source": { "enum": ["llm", "deterministic_rule"] } } } } }
+        }
+      ]
+    }
+  }
+}
