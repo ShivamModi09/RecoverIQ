@@ -201,7 +201,11 @@ python3 -m unittest discover tests/
 *Expected Output:* `Ran 13 tests in 0.04s ... OK`
 
 ### Step 4: Launch the Interactive Web Dashboard
-Start the local server:
+**Windows, one click:** double-click **`run_recoveriq.bat`** in the repo root. It creates `venv` on first run, installs
+`requirements.txt` (again only when that file changes), starts the server and opens your browser. Keep its window
+open while you use the app. Pass a port to use another one, e.g. `run_recoveriq.bat 8090`.
+
+Or start the local server manually:
 ```bash
 python3 server.py 8080
 ```

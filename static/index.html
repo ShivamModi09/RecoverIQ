@@ -311,6 +311,100 @@
       box-shadow: 0 0 0 1px rgba(202, 138, 4, 0.25);
       transition: all 0.2s ease;
     }
+    /* PDF viewer tools: search bar, zoom, magnifying lens */
+    .pdf-tools {
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--card-border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pdf-search-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 260px;
+      min-width: 0;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 2px 4px 2px 8px;
+      background: #FFFFFF;
+    }
+    .pdf-search-box:focus-within { border-color: var(--exl-blue); box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.15); }
+    .pdf-search-box input {
+      flex: 1;
+      min-width: 60px;
+      border: none;
+      outline: none;
+      font-size: 0.82rem;
+      padding: 4px 2px;
+      background: transparent;
+      color: var(--text);
+    }
+    .pdf-search-count {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      padding: 0 4px;
+    }
+    .pdf-search-count.no-match { color: var(--danger); }
+    .pdf-tool-group { display: flex; align-items: center; gap: 4px; }
+    .pdf-tool-btn {
+      background: #F8FAFC;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      min-width: 28px;
+      height: 26px;
+      padding: 0 8px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .pdf-tool-btn:hover:not(:disabled) { background: #E2E8F0; }
+    .pdf-tool-btn:disabled { opacity: 0.4; cursor: default; }
+    .pdf-tool-btn.active { background: var(--exl-blue); border-color: var(--exl-blue); color: #FFFFFF; }
+    .pdf-search-box .pdf-tool-btn { background: transparent; border-color: transparent; min-width: 24px; padding: 0 4px; }
+    .pdf-search-box .pdf-tool-btn:hover:not(:disabled) { background: #F1F5F9; }
+    .pdf-zoom-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      min-width: 44px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .pdf-search-hit {
+      position: absolute;
+      background: rgba(251, 146, 60, 0.28);
+      outline: 1px solid rgba(234, 88, 12, 0.55);
+      border-radius: 2px;
+      pointer-events: none;
+      mix-blend-mode: multiply;
+    }
+    .pdf-search-hit.current {
+      background: rgba(249, 115, 22, 0.5);
+      outline: 2px solid #C2410C;
+    }
+    .pdf-page-wrapper.lens-on { cursor: crosshair; }
+    .pdf-lens {
+      display: none;
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.35), 0 8px 24px rgba(15, 23, 42, 0.35);
+      background-color: #FFFFFF;
+      background-repeat: no-repeat;
+      pointer-events: none;
+      z-index: 5;
+    }
     .fields-panel {
       background: #FFFFFF;
       border: 1px solid var(--card-border);
@@ -949,12 +1043,35 @@
             </div>
           </div>
 
+          <!-- Search (Ctrl+F), Zoom & Magnifying Lens -->
+          <div class="pdf-tools">
+            <div class="pdf-search-box" role="search">
+              <span aria-hidden="true" style="font-size: 0.8rem;">🔍</span>
+              <input id="pdf-search-input" type="text" placeholder="Search in document (Ctrl+F)" autocomplete="off" spellcheck="false" aria-label="Search in document">
+              <span id="pdf-search-count" class="pdf-search-count" aria-live="polite"></span>
+              <button class="pdf-tool-btn" id="pdf-search-prev" onclick="stepPdfSearch(-1)" title="Previous match (Shift+Enter)" aria-label="Previous match" disabled>▲</button>
+              <button class="pdf-tool-btn" id="pdf-search-next" onclick="stepPdfSearch(1)" title="Next match (Enter)" aria-label="Next match" disabled>▼</button>
+              <button class="pdf-tool-btn" onclick="clearPdfSearch()" title="Clear search (Esc)" aria-label="Clear search">✕</button>
+            </div>
+            <div class="pdf-tool-group">
+              <button class="pdf-tool-btn" id="pdf-zoom-out" onclick="changePdfZoom(-1)" title="Zoom out" aria-label="Zoom out">−</button>
+              <span id="pdf-zoom-label" class="pdf-zoom-label">100%</span>
+              <button class="pdf-tool-btn" id="pdf-zoom-in" onclick="changePdfZoom(1)" title="Zoom in" aria-label="Zoom in">+</button>
+              <button class="pdf-tool-btn" onclick="setPdfZoom(1)" title="Fit page to panel width">Fit</button>
+              <button class="pdf-tool-btn" id="pdf-lens-btn" onclick="togglePdfLens()" title="Magnifying glass: hover over the page to enlarge" aria-pressed="false">🔎 Lens</button>
+            </div>
+          </div>
+
           <!-- Document Render Area -->
           <div class="pdf-canvas-container" id="pdf-canvas-container">
             <div class="pdf-page-wrapper" id="pdf-page-wrapper">
               <img id="active-pdf-page-img" src="" alt="Contract Page Preview" class="pdf-page-img">
               <!-- Dynamic In-line Rect Highlights Container -->
               <div id="pdf-highlights-layer" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></div>
+              <!-- Search hit highlights (separate so evidence highlights and search hits coexist) -->
+              <div id="pdf-search-layer" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></div>
+              <!-- Magnifying lens -->
+              <div id="pdf-lens" class="pdf-lens" aria-hidden="true"></div>
             </div>
           </div>
 
@@ -1807,6 +1924,7 @@ function populateContractData(data) {
   activeCategoryFilter = 'all';
   activeElementFilter = null;
   activeFieldId = null;
+  resetPdfViewerTools(); // new document: clear search, lens off, zoom back to fit
 
   // Populate page dropdown
   const select = document.getElementById('pdf-page-select');
@@ -2475,6 +2593,32 @@ function filterContractCategory(category, btn) {
   renderContractCards();
 }
 
+// ---------------------------------------------------------------------------
+// PDF viewer: page rendering, zoom, magnifying lens and text search (Ctrl+F)
+// ---------------------------------------------------------------------------
+const PDF_ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
+const PDF_BASE_DPI = 150;
+const PDF_HIRES_DPI = 300;
+const PDF_LENS_SIZE = 180;
+const PDF_LENS_FACTOR = 2.5;
+
+let pdfZoom = 1;                     // 1 = page fits the panel width
+let pdfDocToken = Date.now();        // changes per loaded contract so page images are cached per document
+let pdfLensOn = false;
+let pdfSearchHits = [];
+let pdfSearchIdx = -1;
+let pdfSearchQuery = '';
+let pdfSearchSeq = 0;
+let pdfSearchDebounce = null;
+
+function pdfPageUrl(page, dpi) {
+  return `/api/contract/page?page=${page}&dpi=${dpi}&v=${pdfDocToken}`;
+}
+
+function currentPdfRenderDpi() {
+  return pdfZoom > 1.25 ? PDF_HIRES_DPI : PDF_BASE_DPI;
+}
+
 function goToPage(page) {
   currentPdfPage = Math.max(1, Math.min(page, totalPdfPages));
   const select = document.getElementById('pdf-page-select');
@@ -2485,9 +2629,303 @@ function goToPage(page) {
 
   const img = document.getElementById('active-pdf-page-img');
   if (img) {
-    img.src = `/api/contract/page?page=${currentPdfPage}&t=${Date.now()}`;
+    img.src = pdfPageUrl(currentPdfPage, currentPdfRenderDpi());
+  }
+  hidePdfLens();
+  renderPdfSearchHighlights();
+}
+
+// Scrolls the viewer so a % rect on the current page is in view (works at any zoom level)
+function scrollPdfToRect(rect) {
+  const container = document.getElementById('pdf-canvas-container');
+  const wrapper = document.getElementById('pdf-page-wrapper');
+  const img = document.getElementById('active-pdf-page-img');
+  if (!container || !wrapper || !rect) return;
+  const doScroll = () => {
+    const top = wrapper.offsetTop + wrapper.offsetHeight * (rect.top / 100) - 100;
+    const left = wrapper.offsetLeft + wrapper.offsetWidth * (rect.left / 100) - container.clientWidth / 3;
+    container.scrollTo({ top: Math.max(0, top), left: Math.max(0, left), behavior: 'smooth' });
+  };
+  if (img && !img.complete) {
+    img.addEventListener('load', doScroll, { once: true });
+  } else {
+    doScroll();
   }
 }
+
+// ---- Zoom ----
+function applyPdfZoom() {
+  const container = document.getElementById('pdf-canvas-container');
+  const wrapper = document.getElementById('pdf-page-wrapper');
+  if (!container || !wrapper) return;
+  const style = getComputedStyle(container);
+  const fitWidth = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  if (fitWidth <= 0) {
+    // Panel hidden: fall back to the default fit-to-width styling; re-applied once it has a size
+    if (pdfZoom === 1) {
+      wrapper.style.width = '';
+      wrapper.style.maxWidth = '';
+    }
+    return;
+  }
+  wrapper.style.maxWidth = 'none';
+  wrapper.style.width = `${Math.round(fitWidth * pdfZoom)}px`;
+  wrapper.style.flexShrink = '0';
+  // Centre when the page fits; start-align when zoomed so the left edge stays reachable
+  container.style.justifyContent = pdfZoom > 1 ? 'flex-start' : 'center';
+
+  const label = document.getElementById('pdf-zoom-label');
+  if (label) label.innerText = `${Math.round(pdfZoom * 100)}%`;
+  const zIn = document.getElementById('pdf-zoom-in');
+  const zOut = document.getElementById('pdf-zoom-out');
+  if (zIn) zIn.disabled = pdfZoom >= PDF_ZOOM_STEPS[PDF_ZOOM_STEPS.length - 1];
+  if (zOut) zOut.disabled = pdfZoom <= PDF_ZOOM_STEPS[0];
+}
+
+function setPdfZoom(z) {
+  const container = document.getElementById('pdf-canvas-container');
+  const prevDpi = currentPdfRenderDpi();
+  // Keep the point at the centre of the view in place while zooming
+  let relX = 0.5, relY = 0;
+  if (container && container.scrollHeight > 0) {
+    relX = (container.scrollLeft + container.clientWidth / 2) / Math.max(1, container.scrollWidth);
+    relY = (container.scrollTop + container.clientHeight / 2) / Math.max(1, container.scrollHeight);
+  }
+  pdfZoom = Math.max(PDF_ZOOM_STEPS[0], Math.min(z, PDF_ZOOM_STEPS[PDF_ZOOM_STEPS.length - 1]));
+  applyPdfZoom();
+  if (container) {
+    container.scrollLeft = relX * container.scrollWidth - container.clientWidth / 2;
+    container.scrollTop = relY * container.scrollHeight - container.clientHeight / 2;
+  }
+  // Swap to a sharper render when zoomed in (highlights are % based, so they stay aligned)
+  if (currentPdfRenderDpi() !== prevDpi) {
+    const img = document.getElementById('active-pdf-page-img');
+    if (img) img.src = pdfPageUrl(currentPdfPage, currentPdfRenderDpi());
+  }
+}
+
+function changePdfZoom(direction) {
+  let idx = PDF_ZOOM_STEPS.findIndex(s => Math.abs(s - pdfZoom) < 0.001);
+  if (idx === -1) idx = PDF_ZOOM_STEPS.indexOf(1);
+  const next = PDF_ZOOM_STEPS[Math.max(0, Math.min(idx + direction, PDF_ZOOM_STEPS.length - 1))];
+  setPdfZoom(next);
+}
+
+// ---- Magnifying lens ----
+function togglePdfLens(forceState) {
+  pdfLensOn = typeof forceState === 'boolean' ? forceState : !pdfLensOn;
+  const btn = document.getElementById('pdf-lens-btn');
+  const wrapper = document.getElementById('pdf-page-wrapper');
+  if (btn) {
+    btn.classList.toggle('active', pdfLensOn);
+    btn.setAttribute('aria-pressed', String(pdfLensOn));
+  }
+  if (wrapper) wrapper.classList.toggle('lens-on', pdfLensOn);
+  if (!pdfLensOn) hidePdfLens();
+}
+
+function hidePdfLens() {
+  const lens = document.getElementById('pdf-lens');
+  if (lens) lens.style.display = 'none';
+}
+
+function movePdfLens(e) {
+  if (!pdfLensOn) return;
+  const img = document.getElementById('active-pdf-page-img');
+  const lens = document.getElementById('pdf-lens');
+  if (!img || !lens || !img.naturalWidth) return;
+  const rect = img.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
+    hidePdfLens();
+    return;
+  }
+  const half = PDF_LENS_SIZE / 2;
+  const hiresUrl = pdfPageUrl(currentPdfPage, PDF_HIRES_DPI);
+  if (lens.dataset.src !== hiresUrl) {
+    lens.style.backgroundImage = `url("${hiresUrl}")`;
+    lens.dataset.src = hiresUrl;
+  }
+  lens.style.backgroundSize = `${rect.width * PDF_LENS_FACTOR}px ${rect.height * PDF_LENS_FACTOR}px`;
+  lens.style.backgroundPosition = `${-(x * PDF_LENS_FACTOR - half)}px ${-(y * PDF_LENS_FACTOR - half)}px`;
+  lens.style.left = `${x - half}px`;
+  lens.style.top = `${y - half}px`;
+  lens.style.display = 'block';
+}
+
+// ---- Text search (server-side, since pages are images) ----
+function updatePdfSearchUi() {
+  const count = document.getElementById('pdf-search-count');
+  const prev = document.getElementById('pdf-search-prev');
+  const next = document.getElementById('pdf-search-next');
+  const has = pdfSearchHits.length > 0;
+  if (count) {
+    if (!pdfSearchQuery) {
+      count.innerText = '';
+      count.classList.remove('no-match');
+    } else if (!has) {
+      count.innerText = 'No matches';
+      count.classList.add('no-match');
+    } else {
+      count.innerText = `${pdfSearchIdx + 1} of ${pdfSearchHits.length}${pdfSearchHits.truncated ? '+' : ''}`;
+      count.classList.remove('no-match');
+    }
+  }
+  if (prev) prev.disabled = !has;
+  if (next) next.disabled = !has;
+}
+
+function renderPdfSearchHighlights() {
+  const layer = document.getElementById('pdf-search-layer');
+  if (!layer) return;
+  layer.innerHTML = '';
+  pdfSearchHits.forEach((hit, i) => {
+    if (hit.page !== currentPdfPage) return;
+    (hit.rects || []).forEach(r => {
+      const div = document.createElement('div');
+      div.className = `pdf-search-hit${i === pdfSearchIdx ? ' current' : ''}`;
+      div.style.left = `${r.left}%`;
+      div.style.top = `${r.top}%`;
+      div.style.width = `${r.width}%`;
+      div.style.height = `${r.height}%`;
+      layer.appendChild(div);
+    });
+  });
+}
+
+function showPdfSearchHit(idx) {
+  if (!pdfSearchHits.length) return;
+  pdfSearchIdx = (idx + pdfSearchHits.length) % pdfSearchHits.length;
+  const hit = pdfSearchHits[pdfSearchIdx];
+  if (hit.page !== currentPdfPage) {
+    goToPage(hit.page); // also re-renders search highlights for the new page
+  } else {
+    renderPdfSearchHighlights();
+  }
+  updatePdfSearchUi();
+  scrollPdfToRect(hit.rects && hit.rects[0]);
+}
+
+async function runPdfSearch(query) {
+  const q = (query || '').trim().replace(/\s+/g, ' ');
+  const seq = ++pdfSearchSeq;
+  pdfSearchQuery = q;
+  if (q.length < 2) {
+    pdfSearchHits = [];
+    pdfSearchIdx = -1;
+    renderPdfSearchHighlights();
+    updatePdfSearchUi();
+    return;
+  }
+  try {
+    const res = await fetch(`/api/contract/search?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if (seq !== pdfSearchSeq) return; // a newer search started meanwhile
+    pdfSearchHits = data.hits || [];
+    pdfSearchHits.truncated = !!data.truncated;
+    // Start from the first hit on/after the page being viewed
+    const startIdx = pdfSearchHits.findIndex(h => h.page >= currentPdfPage);
+    pdfSearchIdx = pdfSearchHits.length ? (startIdx === -1 ? 0 : startIdx) : -1;
+    if (pdfSearchHits.length) {
+      showPdfSearchHit(pdfSearchIdx);
+    } else {
+      renderPdfSearchHighlights();
+      updatePdfSearchUi();
+    }
+  } catch (err) {
+    console.error('PDF search failed:', err);
+  }
+}
+
+function stepPdfSearch(direction) {
+  if (!pdfSearchHits.length) return;
+  showPdfSearchHit(pdfSearchIdx + direction);
+}
+
+function clearPdfSearch() {
+  const input = document.getElementById('pdf-search-input');
+  if (input) input.value = '';
+  clearTimeout(pdfSearchDebounce);
+  pdfSearchSeq++;
+  pdfSearchQuery = '';
+  pdfSearchHits = [];
+  pdfSearchIdx = -1;
+  renderPdfSearchHighlights();
+  updatePdfSearchUi();
+}
+
+// Called whenever a new contract is loaded into the workbench
+function resetPdfViewerTools() {
+  pdfDocToken = Date.now();
+  clearPdfSearch();
+  togglePdfLens(false);
+  pdfZoom = 1;
+  requestAnimationFrame(applyPdfZoom);
+}
+
+function isContractWorkbenchVisible() {
+  const split = document.getElementById('split-workbench-view');
+  return !!(split && split.offsetParent !== null);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('pdf-search-input');
+  if (input) {
+    input.addEventListener('input', () => {
+      clearTimeout(pdfSearchDebounce);
+      pdfSearchDebounce = setTimeout(() => runPdfSearch(input.value), 300);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const q = input.value.trim().replace(/\s+/g, ' ');
+        if (q !== pdfSearchQuery) {
+          clearTimeout(pdfSearchDebounce);
+          runPdfSearch(q);
+        } else {
+          stepPdfSearch(e.shiftKey ? -1 : 1);
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        clearPdfSearch();
+        input.blur();
+      }
+    });
+  }
+
+  const wrapper = document.getElementById('pdf-page-wrapper');
+  if (wrapper) {
+    wrapper.addEventListener('mousemove', movePdfLens);
+    wrapper.addEventListener('mouseleave', hidePdfLens);
+  }
+
+  // Ctrl+F / Cmd+F opens the PDF search while the contract workbench is showing;
+  // everywhere else the browser's own find is left alone.
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'f' || e.key === 'F') && isContractWorkbenchVisible()) {
+      e.preventDefault();
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+  });
+
+  // Re-fit when the viewer panel is shown, hidden or resized (tab switches, window resizes)
+  const canvas = document.getElementById('pdf-canvas-container');
+  if (canvas && 'ResizeObserver' in window) {
+    let lastWidth = -1;
+    new ResizeObserver(() => {
+      if (canvas.clientWidth === lastWidth) return;
+      lastWidth = canvas.clientWidth;
+      hidePdfLens();
+      applyPdfZoom();
+    }).observe(canvas);
+  } else {
+    window.addEventListener('resize', () => { hidePdfLens(); applyPdfZoom(); });
+  }
+});
 
 function changePdfPage(delta) {
   goToPage(currentPdfPage + delta);
@@ -2526,11 +2964,7 @@ function highlightEvidence(page, quote, fieldId, rects) {
         layer.appendChild(div);
       });
 
-      const container = document.getElementById('pdf-canvas-container');
-      if (container) {
-        const targetTop = (container.scrollHeight * (rects[0].top / 100)) - 100;
-        container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
-      }
+      scrollPdfToRect(rects[0]);
     }
   }
 }

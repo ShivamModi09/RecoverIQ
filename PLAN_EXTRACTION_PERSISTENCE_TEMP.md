@@ -91,3 +91,39 @@ Rejection reasons: `null_or_absent`, `redacted_without_markers_in_doc`, `redacte
 - Record: validates against JSON Schema; 25 fields; no `rects`; non-reinsurance doc produces valid record.
 - Server: upload returns document_id + files created; `../` filename sanitized.
 - Existing tests keep passing.
+
+---
+
+# CHANGE REQUEST 2 (management feedback, 2026-12-16) — Context window + PDF viewer search/magnifier
+
+## Status checklist
+- [x] CR2-A — Fixed context window saved with every piece of evidence (JSON only, not shown in UI) — `context_window.py`
+- [x] CR2-B — PDF viewer search bar (Ctrl+F on Contract tab) — `pdf_search.py`, `GET /api/contract/search`
+- [x] CR2-C — PDF viewer magnifier (zoom buttons + hover lens) — `/api/contract/page?dpi=`
+- [x] CR2-D — Tests, schema/docs update, OPEN_POINTS update
+- Status 2026-12-16: 47 tests, 46 pass (only the known pre-existing live-API test fails). Verified in Chrome:
+  Ctrl+F, search stepping across pages, zoom 50–300 % with sharp render, lens, Esc/no-match states. NOT committed yet.
+
+## Confirmed decisions (user, 2026-12-16)
+1. Window = **300 chars before / 800 chars after** the matched text (uneven: qualifying notes usually sit below a table or clause).
+2. Window **continues across page breaks** into neighbouring pages; record which pages it covers.
+3. Magnifier = **both**: zoom buttons (− / + / fit) **and** a toggleable hover lens.
+4. **Ctrl+F opens our PDF search** while the Contract Intelligence view is showing; other tabs keep the browser's Ctrl+F.
+
+## Defaults (not questioned)
+- New key `evidence[].context_window = {before, match, after, pages, start_page, end_page}`; the existing short `context` stays (the UI uses it).
+- Applies to all non-null fields (LLM + regex) **and** the 9 elements' evidence.
+- Window snaps to word boundaries; sizes recorded in `run.pipeline_config` (`context_window_before_chars`, `context_window_after_chars`).
+- `context_window` is stripped from the UI response (`record.ui_response`) — persisted JSON only.
+- Record schema → **1.1.0** (additive minor bump); JSON Schema + docs/EXTRACTION_RECORD.md updated.
+- Search: new `GET /api/contract/search?q=` (PyMuPDF `search_for`, case-insensitive, all pages, capped at 500 hits,
+  returns page + % rects + snippet). UI: search box in viewer toolbar, "N of M" counter, prev/next (Enter / Shift+Enter),
+  Esc clears, all hits on the page highlighted, current hit emphasised; reuses existing % rect overlay.
+- Zoom: 50–300 %, highlights scale automatically (they're % based). `/api/contract/page` gains an optional `dpi`
+  (clamped 72–300) so zoomed pages and the lens stay sharp.
+- Lens: ~180 px circular loupe, ~2.5×, uses a high-dpi render of the page; hidden when the cursor leaves the page.
+
+## Known limitation (add to OPEN_POINTS)
+- A fixed window is only as good as PyMuPDF's text order: in some table layouts the note under a table may be
+  extracted out of order. A smarter "related clause" finder (LLM- or layout-based) is the long-term fix.
+- Scanned PDFs without a text layer can't be searched (all current test contracts have text).

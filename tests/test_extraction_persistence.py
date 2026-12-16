@@ -12,12 +12,20 @@ from unittest.mock import MagicMock, patch
 
 from contract_intelligence import provenance as prov
 from contract_intelligence.extractor import MODEL_CASCADE, ContractExtractionEngine
-from contract_intelligence.record import UI_ONLY_KEYS, compute_document_id, sha256_file
-from contract_intelligence.store import LocalJsonStore, persist_extraction, validate_record
+from contract_intelligence.context_window import DocumentText
+from contract_intelligence.pdf_search import search_pdf
+from contract_intelligence.record import UI_ONLY_KEYS, compute_document_id, sha256_file, ui_response
+from contract_intelligence.store import (
+    LocalJsonStore,
+    persist_extraction,
+    schema_validation_available,
+    validate_record,
+)
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "test_contracts")
 MARINE = os.path.join(DATA_DIR, "Synthetic_Marine_Energy_CatXL_Reinsurance_Contract_2026.pdf")
 SEC = os.path.join(DATA_DIR, "SEC_EDGAR_a2171731zs-1a.pdf")
+MERIDIAN = os.path.join(DATA_DIR, "Meridian_ME_XL_2026_Contract_B0917ME2604512.pdf")
 
 
 class FailingClient:
@@ -146,6 +154,10 @@ class TestFieldProvenance(unittest.TestCase):
 
 
 class TestRecordAndStore(unittest.TestCase):
+    def test_schema_validation_dependency_installed(self):
+        # Without jsonschema every validate_record() call returns [] and schema checks pass vacuously
+        self.assertTrue(schema_validation_available(), "pip install -r requirements.txt (jsonschema missing)")
+
     @classmethod
     def setUpClass(cls):
         cls.valid_res = ContractExtractionEngine(MARINE, client_factory=lambda m: FailingClient()).extract_contract(trigger="test")
@@ -237,6 +249,27 @@ class TestServerPersistence(unittest.TestCase):
     def _json_written(self):
         return json.loads(self.handler.wfile.write.call_args[0][0].decode("utf-8"))
 
+    def test_search_endpoint_and_page_dpi(self):
+        import fitz
+        saved = (self.server.ACTIVE_PDF_PATH, self.server.ACTIVE_FITZ_DOC)
+        doc = fitz.open(MERIDIAN)
+        self.server.ACTIVE_PDF_PATH, self.server.ACTIVE_FITZ_DOC = MERIDIAN, doc
+        try:
+            self.handler.path = "/api/contract/search?q=Minimum%20Premium%20for%20each%20Layer"
+            self.handler.do_GET()
+            res = self._json_written()
+            self.assertEqual((res["total"], res["hits"][0]["page"]), (1, 4))
+
+            for dpi in ("300", "9999", "abc"):
+                self.handler.path = f"/api/contract/page?page=4&dpi={dpi}"
+                self.handler.do_GET()
+                self.handler.send_response.assert_called_with(200)
+                png = self.handler.wfile.write.call_args[0][0]
+                self.assertTrue(png.startswith(b"\x89PNG"))
+        finally:
+            doc.close()
+            self.server.ACTIVE_PDF_PATH, self.server.ACTIVE_FITZ_DOC = saved
+
     def test_sanitize_upload_filename(self):
         s = self.server.sanitize_upload_filename
         self.assertEqual(s("../../evil.pdf"), "evil.pdf")
@@ -286,6 +319,104 @@ class TestServerPersistence(unittest.TestCase):
         self.handler.path = "/api/extractions/not-a-doc-id"
         self.handler.do_GET()
         self.handler.send_response.assert_called_with(400)
+
+
+class TestContextWindow(unittest.TestCase):
+    """Fixed 300-before / 800-after text window saved with every piece of evidence."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.res = ContractExtractionEngine(MERIDIAN, client_factory=lambda m: FailingClient()).extract_contract()
+
+    def test_window_crosses_page_break_and_snaps_to_words(self):
+        dt = DocumentText(["alpha beta gamma", "delta epsilon zeta"])
+        w = dt.window(0, 11, 16, before_chars=8, after_chars=9)  # match "gamma"
+        self.assertEqual(w["match"], "gamma")
+        self.assertEqual(w["before"], "beta")          # "pha beta" snapped to a whole word
+        self.assertEqual(w["after"], "delta")          # continues onto page 2, cut at a word boundary
+        self.assertEqual(w["pages"], [1, 2])
+        self.assertEqual((w["start_page"], w["end_page"]), (1, 2))
+
+    def test_window_at_document_edges(self):
+        dt = DocumentText(["only page text here"])
+        w = dt.window(0, 0, 4, before_chars=300, after_chars=800)
+        self.assertEqual((w["before"], w["match"], w["after"], w["pages"]), ("", "only", "page text here", [1]))
+
+    def test_every_evidence_has_a_bounded_window(self):
+        evidences = [ev for f in self.res["fields"] for ev in f["evidence"]]
+        evidences += [e["evidence"] for e in self.res["elements"] if e["evidence"]]
+        self.assertGreater(len(evidences), 20)
+        for ev in evidences:
+            cw = ev["context_window"]
+            self.assertLessEqual(len(cw["before"]), 300)
+            self.assertLessEqual(len(cw["after"]), 800)
+            self.assertIn(ev["page"], cw["pages"])
+            self.assertTrue(cw["match"])
+
+    def test_window_captures_note_below_table(self):
+        dep = next(f for f in self.res["fields"] if f["field_id"] == "premium.deposit_minimum")
+        self.assertIsNotNone(dep["value"])
+        self.assertIn("Minimum Premium for each Layer is 85% of the Deposit Premium", dep["evidence"][0]["context_window"]["after"])
+
+    def test_some_windows_span_two_pages(self):
+        spans = [ev["context_window"]["pages"] for f in self.res["fields"] for ev in f["evidence"]]
+        self.assertTrue(any(len(p) > 1 for p in spans))
+
+    def test_window_is_persisted_but_not_sent_to_ui(self):
+        self.assertNotIn('"context_window":', json.dumps(ui_response(self.res)))
+        self.assertEqual(self.res["run"]["pipeline_config"]["context_window_before_chars"], 300)
+        self.assertEqual(self.res["run"]["pipeline_config"]["context_window_after_chars"], 800)
+        with tempfile.TemporaryDirectory() as tmp:
+            record, _ = persist_extraction(self.res, MERIDIAN, store=LocalJsonStore(tmp))
+        self.assertEqual(record["record_schema_version"], "1.1.0")
+        self.assertEqual(validate_record(record), [])
+        bad = copy.deepcopy(record)
+        next(f for f in bad["fields"] if f["value"])["evidence"][0].pop("context_window")
+        self.assertTrue(validate_record(bad))
+
+
+class TestPdfSearch(unittest.TestCase):
+    """Backend text search behind the viewer's search bar / Ctrl+F."""
+
+    @classmethod
+    def setUpClass(cls):
+        import fitz
+        cls.meridian = fitz.open(MERIDIAN)
+        cls.marine = fitz.open(MARINE)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.meridian.close()
+        cls.marine.close()
+
+    @staticmethod
+    def _text_count(doc, q):
+        return sum(" ".join(doc[i].get_text().split()).lower().count(q.lower()) for i in range(len(doc)))
+
+    def test_phrase_and_case_insensitivity(self):
+        r = search_pdf(self.meridian, "minimum PREMIUM for each layer")
+        self.assertEqual(r["total"], 1)
+        self.assertEqual(r["hits"][0]["page"], 4)
+        rect = r["hits"][0]["rects"][0]
+        self.assertTrue(0 <= rect["left"] <= 100 and 0 <= rect["top"] <= 100 and rect["width"] > 0)
+
+    def test_wrapped_and_justified_phrases_count_once(self):
+        for doc in (self.meridian, self.marine):
+            r = search_pdf(doc, "Loss Occurrence")
+            self.assertEqual(r["total"], self._text_count(doc, "loss occurrence"))
+        self.assertTrue(any(len(h["rects"]) > 1 for h in search_pdf(self.marine, "Loss Occurrence")["hits"]))
+
+    def test_partial_word_and_short_or_empty_queries(self):
+        self.assertEqual(search_pdf(self.meridian, "deduct")["total"], self._text_count(self.meridian, "deduct"))
+        self.assertEqual(search_pdf(self.meridian, "a")["total"], 0)
+        self.assertEqual(search_pdf(self.meridian, "   ")["total"], 0)
+        self.assertEqual(search_pdf(None, "deductible")["total"], 0)
+        self.assertEqual(search_pdf(self.meridian, "zzqq not in this contract")["total"], 0)
+
+    def test_hit_cap(self):
+        r = search_pdf(self.meridian, "the", max_hits=5)
+        self.assertEqual(r["total"], 5)
+        self.assertTrue(r["truncated"])
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ import base64
 from src.agents.treaty_agent import TreatyIntelligenceAgent
 from src.agents.explainer_agent import ReconciliationExplainerAgent
 from contract_intelligence.extractor import ContractExtractionEngine
+from contract_intelligence.pdf_search import search_pdf
 from contract_intelligence.record import ui_response
 from contract_intelligence.store import (
     LocalJsonStore,
@@ -27,6 +28,11 @@ import re
 import fitz
 
 PORT = 8080
+
+# Page image rendering resolution (the viewer asks for higher DPI when zoomed / using the lens)
+DEFAULT_PAGE_DPI = 150
+MIN_PAGE_DPI = 72
+MAX_PAGE_DPI = 300
 
 _EXTRACTION_STORE = None
 
@@ -250,7 +256,15 @@ class RecoverIQHandler(http.server.SimpleHTTPRequestHandler):
         elif self.path.startswith("/api/contract/page"):
             parsed = urllib.parse.urlparse(self.path)
             params = urllib.parse.parse_qs(parsed.query)
-            page_num = int(params.get("page", ["1"])[0])
+            try:
+                page_num = int(params.get("page", ["1"])[0])
+            except ValueError:
+                page_num = 1
+            try:
+                dpi = int(params.get("dpi", [str(DEFAULT_PAGE_DPI)])[0])
+            except ValueError:
+                dpi = DEFAULT_PAGE_DPI
+            dpi = max(MIN_PAGE_DPI, min(dpi, MAX_PAGE_DPI))
 
             if not ACTIVE_FITZ_DOC:
                 ACTIVE_FITZ_DOC = fitz.open(ACTIVE_PDF_PATH)
@@ -258,7 +272,7 @@ class RecoverIQHandler(http.server.SimpleHTTPRequestHandler):
             total_pages = len(ACTIVE_FITZ_DOC)
             page_num = max(1, min(page_num, total_pages))
             page = ACTIVE_FITZ_DOC[page_num - 1]
-            pix = page.get_pixmap(dpi=150)
+            pix = page.get_pixmap(dpi=dpi)
             img_bytes = pix.tobytes("png")
 
             self.send_response(200)
@@ -267,6 +281,16 @@ class RecoverIQHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("X-Total-Pages", str(total_pages))
             self.end_headers()
             self.wfile.write(img_bytes)
+            return
+
+        elif self.path.startswith("/api/contract/search"):
+            # Text search across the active PDF for the viewer's search bar (Ctrl+F)
+            parsed = urllib.parse.urlparse(self.path)
+            params = urllib.parse.parse_qs(parsed.query)
+            query = params.get("q", [""])[0]
+            if not ACTIVE_FITZ_DOC and os.path.exists(ACTIVE_PDF_PATH):
+                ACTIVE_FITZ_DOC = fitz.open(ACTIVE_PDF_PATH)
+            self._send_json(search_pdf(ACTIVE_FITZ_DOC, query))
             return
 
         elif self.path.startswith("/api/contract/pdf"):

@@ -1,4 +1,4 @@
-# Contract Extraction Record — Format Reference (v1.0.0)
+# Contract Extraction Record — Format Reference (v1.1.0)
 
 Every time the Contract Intelligence agent analyses a PDF, it persists one **run record**.
 Downstream agents should read these records rather than calling the extractor or the UI API.
@@ -41,7 +41,7 @@ data/extractions/                      root; override with env RECOVERIQ_EXTRACT
 
 | Key | Content |
 |---|---|
-| `record_type`, `record_schema_version` | `"contract_extraction"`, `"1.0.0"` |
+| `record_type`, `record_schema_version` | `"contract_extraction"`, `"1.1.0"` |
 | `canonical_schema` | version, SHA-256 of the 25-field schema definition, field count |
 | `document` | `document_id`, `sha256`, `original_filename`, `file_size_bytes`, `page_count`, `source_uri`, `pdf_metadata` |
 | `run` | `run_id`, `status`, `trigger` (upload/sample/evaluation/api), timestamps, `duration_ms`, `extraction_mode`, `engine` (version, git commit, dirty flag), `pipeline_config` |
@@ -49,7 +49,7 @@ data/extractions/                      root; override with env RECOVERIQ_EXTRACT
 | `routing` | pages sent to the LLM, char/token estimates, per-page scores |
 | `llm` | `provider`, `model_used`, `cascade`, prompt SHA-256s, every `attempts[]` entry (model, effort, latency, success/error, usage), `total_usage`, `discarded_items`, `raw_trace_ref` |
 | `summary` | `umr`, `cedant`, `document_type` as `{value, source}`, plus `review_status` and `rejection_reason` |
-| `fields` | **always 25**, in canonical order: `field_id, category, label, value, confidence, has_endorsement_override, override_details, evidence[], provenance` |
+| `fields` | **always 25**, in canonical order: `field_id, category, label, value, confidence, has_endorsement_override, override_details, evidence[], provenance`. Each evidence item has `page, quote, context, context_window` |
 | `elements` | the 9 structural elements (active flag, linked fields, evidence, provenance) |
 | `participants` | cedant summary + reinsurer list + `provenance` (which field or PDF scan each cedant value came from) |
 | `kpis` | counts, including `fields_by_source` |
@@ -57,6 +57,29 @@ data/extractions/                      root; override with env RECOVERIQ_EXTRACT
 
 Values are still **free text**. Typed values (amounts, currencies, dates) are planned for a later version.
 UI-only data (highlight `rects`, `quick_jumps`) is not persisted.
+
+## Context window (added in v1.1.0)
+
+Every evidence item (all non-null fields and the 9 elements) carries a fixed window of the surrounding
+document text, so a downstream agent sees qualifying notes next to a value. For example, a deposit premium table
+followed by *"Minimum Premium for each Layer is 85% of the Deposit Premium for that Layer"*.
+
+```json
+"context_window": {
+  "before": "…up to 300 characters before the match…",
+  "match":  "the matched text (the evidence quote span)",
+  "after":  "…up to 800 characters after the match…",
+  "pages": [3, 4], "start_page": 3, "end_page": 4
+}
+```
+
+- Sizes are recorded in `run.pipeline_config.context_window_before_chars` / `context_window_after_chars` (300 / 800).
+  The window is uneven on purpose, because qualifying notes usually sit **below** a table or clause.
+- The window **continues across page breaks**; `pages` lists every page it covers.
+- It is cut to whole words, and the text is whitespace-normalised (same text the extractor reads).
+- `context` (short, ~100 chars) is unchanged and is what the UI shows. `context_window` is **record-only** and never sent to the UI.
+- Limitation: the window follows PyMuPDF's text order. In some table layouts a note can be extracted out of
+  visual order and fall outside the window (see OPEN_POINTS.md).
 
 ## Field provenance — where each value came from
 
@@ -107,6 +130,6 @@ UI-only data (highlight `rects`, `quick_jumps`) is not persisted.
 | `document_rejected_by_gatekeeper` | not a reinsurance contract |
 
 ## Versioning rules
-- Additive changes (new optional keys) bump the minor version (`1.1.0`). Consumers must ignore unknown keys.
+- Additive changes (new keys) bump the minor version (e.g. `1.0.0` → `1.1.0` added `context_window`). Consumers must ignore unknown keys.
 - Renaming or removing keys, or changing meanings, bumps the major version (`2.0.0`).
 - `canonical_schema.hash` changes whenever a field id, category, label or LLM instruction in `schema.py` changes. Compare hashes before mixing records across runs.

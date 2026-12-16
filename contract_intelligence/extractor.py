@@ -20,6 +20,11 @@ from contract_intelligence.schema import CANONICAL_SCHEMA, CANONICAL_FIELD_IDS, 
 from contract_intelligence.elements import analyze_contract_elements, ELEMENT_DEFINITIONS
 from contract_intelligence.participants import extract_participants_and_cedant
 from contract_intelligence import provenance as prov
+from contract_intelligence.context_window import (
+    DEFAULT_AFTER_CHARS,
+    DEFAULT_BEFORE_CHARS,
+    DocumentText,
+)
 from src.agents.groq_client import GroqClient
 
 ENGINE_VERSION = "1.1.0"
@@ -34,6 +39,9 @@ PIPELINE_CONFIG: Dict[str, Any] = {
     "llm_temperature": 0.0,
     "llm_max_tokens": 3200,
     "llm_timeout_s": 45,
+    # Fixed text window saved around every piece of evidence (crosses page breaks)
+    "context_window_before_chars": DEFAULT_BEFORE_CHARS,
+    "context_window_after_chars": DEFAULT_AFTER_CHARS,
 }
 
 
@@ -102,6 +110,7 @@ class ContractExtractionEngine:
         self.doc = None
         self.pages_text: List[str] = []
         self.pages_norm: List[str] = []
+        self.doc_text: Optional[DocumentText] = None
         self.client = groq_client or GroqClient()
         # Builds the per-model client for each cascade attempt (injectable for offline tests)
         self.client_factory = client_factory or (
@@ -115,6 +124,19 @@ class ContractExtractionEngine:
         self.doc = fitz.open(pdf_path)
         self.pages_text = [page.get_text() for page in self.doc]
         self.pages_norm = [" ".join(p.split()) for p in self.pages_text]
+        self.doc_text = DocumentText(self.pages_norm)
+
+    def _context_window(self, page_idx: int, start: int, end: int) -> Dict[str, Any]:
+        """Fixed before/after text window around a match on page `page_idx` (0-based), across page breaks."""
+        if self.doc_text is None:
+            self.doc_text = DocumentText(self.pages_norm)
+        return self.doc_text.window(
+            page_idx,
+            start,
+            end,
+            before_chars=PIPELINE_CONFIG["context_window_before_chars"],
+            after_chars=PIPELINE_CONFIG["context_window_after_chars"],
+        )
 
     def classify_document(self) -> Dict[str, Any]:
         """Deterministically verifies whether the PDF is a genuine reinsurance contract."""
@@ -244,6 +266,7 @@ class ContractExtractionEngine:
                     "page": p_idx + 1,
                     "quote": actual_quote,
                     "context": norm_page[ctx_start:ctx_end].strip(),
+                    "context_window": self._context_window(p_idx, pos, pos + len(clean_quote)),
                     "rects": rects,
                 }, (0.98 if rects else 0.94), prov.GROUND_EXACT
 
@@ -269,6 +292,7 @@ class ContractExtractionEngine:
                             "page": p_idx + 1,
                             "quote": actual_quote,
                             "context": norm_page[ctx_start:ctx_end].strip(),
+                            "context_window": self._context_window(p_idx, pos, snip_end),
                             "rects": rects,
                         }, (0.92 if rects else 0.87), f"{prov.GROUND_ANCHOR_PREFIX}{win_len}"
 
@@ -411,6 +435,9 @@ class ContractExtractionEngine:
                                 "page": p_idx + 1,
                                 "quote": quote,
                                 "context": txt[max(0, m.start() - 30):min(len(txt), m.end() + 50)].strip(),
+                                "context_window": self._context_window(
+                                    p_idx, m.start(), min(len(txt), m.end() + 20)
+                                ),
                                 "rects": rects,
                             }],
                             "provenance": prov.rule_provenance(
@@ -931,7 +958,10 @@ class ContractExtractionEngine:
             if non_null_fields else 0.0
         )
         contract_elements = analyze_contract_elements(
-            self.pages_norm, canonical_fields, compute_rects_fn=self._compute_rects
+            self.pages_norm,
+            canonical_fields,
+            compute_rects_fn=self._compute_rects,
+            context_window_fn=self._context_window,
         )
         participants_summary = extract_participants_and_cedant(
             self.doc,

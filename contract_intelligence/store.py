@@ -255,8 +255,19 @@ class LocalJsonStore(ExtractionStore):
 _SCHEMA_CACHE: Dict[str, Any] = {}
 
 
+def schema_validation_available() -> bool:
+    try:
+        import jsonschema  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
 def validate_record(record: Dict[str, Any]) -> List[str]:
-    """Returns a list of JSON-Schema violations (empty = valid). Skips if jsonschema is not installed."""
+    """
+    Returns a list of JSON-Schema violations (empty = valid).
+    Returns [] when jsonschema is not installed; callers should check schema_validation_available().
+    """
     try:
         import jsonschema
     except ImportError:
@@ -290,6 +301,8 @@ def persist_extraction(
     trace_uri = store.uri(store.run_trace_key(document_id, run_id))
     record, llm_trace = build_record(engine_result, pdf_info, run_id, source_uri, trace_uri)
 
+    if not schema_validation_available():
+        record["warnings"].append("record_schema_validation_skipped:jsonschema_not_installed")
     violations = validate_record(record)
     if violations:
         record["warnings"].append(f"record_schema_validation_failed:{len(violations)}_violation(s)")

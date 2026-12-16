@@ -171,6 +171,7 @@ def analyze_contract_elements(
     pages_norm: List[str],
     extracted_fields: List[Dict[str, Any]],
     compute_rects_fn: Optional[Callable[[int, str], List[Dict[str, float]]]] = None,
+    context_window_fn: Optional[Callable[[int, int, int], Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Computes Activated/Deactivated state for all 9 requested domain elements.
@@ -199,6 +200,10 @@ def analyze_contract_elements(
                         "context": txt[snip_start:snip_end].strip(),
                         "rects": rects,
                     }
+                    if context_window_fn is not None:
+                        matched_evidence["context_window"] = context_window_fn(
+                            p_idx, m.start(), min(len(txt), m.end() + 45)
+                        )
                     break
             if matched_evidence:
                 break

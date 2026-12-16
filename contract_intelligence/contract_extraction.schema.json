@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://recoveriq.local/schemas/contract_extraction/1.0.0",
+  "$id": "https://recoveriq.local/schemas/contract_extraction/1.1.0",
   "title": "RecoverIQ Contract Extraction Record",
   "description": "One persisted Contract Intelligence run for one PDF. Consumed by downstream agents.",
   "type": "object",
@@ -167,13 +167,28 @@
 
     "evidence": {
       "type": "object",
-      "required": ["page", "quote", "context"],
+      "required": ["page", "quote", "context", "context_window"],
       "properties": {
         "page": { "type": "integer", "minimum": 1 },
         "quote": { "type": "string" },
-        "context": { "type": "string" }
+        "context": { "type": "string" },
+        "context_window": { "$ref": "#/$defs/contextWindow" }
       },
       "not": { "required": ["rects"] }
+    },
+
+    "contextWindow": {
+      "description": "Fixed window of document text around the evidence (see run.pipeline_config.context_window_*_chars); may span page breaks.",
+      "type": "object",
+      "required": ["before", "match", "after", "pages", "start_page", "end_page"],
+      "properties": {
+        "before": { "type": "string" },
+        "match": { "type": "string" },
+        "after": { "type": "string" },
+        "pages": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 1 },
+        "start_page": { "type": "integer", "minimum": 1 },
+        "end_page": { "type": "integer", "minimum": 1 }
+      }
     },
 
     "rejectedCandidate": {

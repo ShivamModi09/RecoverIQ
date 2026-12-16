@@ -60,7 +60,26 @@ None of them block the current work. Each one is a candidate for a later iterati
 - **Issue:** only one contract can be active at a time for all users. A second analyst's upload replaces the first one's PDF view.
 - **Next step:** key the UI's view by `document_id` / `run_id` (the store now provides these).
 
-## 10. Housekeeping
+## 10. Context window is fixed-size, not semantic
+- **Where:** `contract_intelligence/context_window.py` (300 chars before / 800 after, crosses pages); added Dec 2026 after management review.
+- **Limits:** (a) it follows PyMuPDF's text order, so in some table layouts a note under a table can be extracted out of
+  visual order and fall outside the window; (b) a related clause far away (e.g. a definition in another article, or an
+  endorsement 20 pages later) is not captured; (c) the window may also include unrelated neighbouring text.
+- **Long-term:** what management actually described is an LLM- or layout-based "related clause" finder that searches the
+  whole document for text that qualifies each value, and records it as linked evidence.
+
+## 11. PDF viewer search & magnifier limitations
+- Search runs on the PDF text layer. Scanned PDFs without a text layer can't be searched (all current test contracts have text).
+- Matching follows PyMuPDF's text order, so in unusual layouts (e.g. multi-column tables) a phrase can be missed.
+- The magnifying lens shows the page image only; evidence and search highlights are not drawn inside the lens.
+- Single global active PDF on the server (item 9) also applies to search: results are for whichever contract was loaded last.
+
+## 12. Schema validation depends on `jsonschema`
+- Records are validated against `contract_extraction.schema.json` only when `jsonschema` is installed (it's in `requirements.txt`).
+  If it's missing, persisting still works but each record gets the warning `record_schema_validation_skipped:jsonschema_not_installed`,
+  and `test_schema_validation_dependency_installed` fails. Recreate any virtualenv with `pip install -r requirements.txt`.
+
+## 13. Housekeeping
 - `.env.example` is deleted in the local working copy. It was not part of this work, so it was not committed. Decide whether to restore it.
 - `PLAN_EXTRACTION_PERSISTENCE_TEMP.md` is a temporary working plan. Delete it once this branch is merged.
 - UI-only data (`rects`, `quick_jumps`) is deliberately not persisted. Revisit if a downstream consumer needs highlight boxes.

@@ -23,11 +23,14 @@ from contract_intelligence.schema import CANONICAL_SCHEMA
 
 RECORD_TYPE = "contract_extraction"
 LLM_TRACE_RECORD_TYPE = "contract_extraction_llm_trace"
-RECORD_SCHEMA_VERSION = "1.0.0"
+RECORD_SCHEMA_VERSION = "1.1.0"  # 1.1.0: evidence[].context_window
 CANONICAL_SCHEMA_VERSION = "25F-v1"
 
 # Presentation-only keys that are not persisted (highlight boxes, UI navigation buttons)
 UI_ONLY_KEYS = frozenset({"rects", "quick_jumps"})
+
+# Persisted-only keys that the UI never displays (kept out of the UI payload to keep it lean)
+RECORD_ONLY_KEYS = frozenset({"context_window"})
 
 PDF_METADATA_KEYS = (
     "format", "title", "author", "subject", "creator", "producer",
@@ -112,18 +115,25 @@ def describe_pdf(pdf_path: str, original_filename: Optional[str] = None) -> Dict
 # Record construction
 # ---------------------------------------------------------------------------
 
-def strip_ui_only(obj: Any) -> Any:
-    """Recursively drops presentation-only keys (rects, quick_jumps) from a JSON-like structure."""
+def _strip_keys(obj: Any, keys: frozenset) -> Any:
     if isinstance(obj, dict):
-        return {k: strip_ui_only(v) for k, v in obj.items() if k not in UI_ONLY_KEYS}
+        return {k: _strip_keys(v, keys) for k, v in obj.items() if k not in keys}
     if isinstance(obj, list):
-        return [strip_ui_only(v) for v in obj]
+        return [_strip_keys(v, keys) for v in obj]
     return obj
 
 
+def strip_ui_only(obj: Any) -> Any:
+    """Recursively drops presentation-only keys (rects, quick_jumps) from a JSON-like structure."""
+    return _strip_keys(obj, UI_ONLY_KEYS)
+
+
 def ui_response(engine_result: Dict[str, Any]) -> Dict[str, Any]:
-    """Engine result minus the heavy LLM replay trace (the UI never needs prompts/raw output)."""
-    return {k: v for k, v in engine_result.items() if k != "llm_trace"}
+    """
+    Engine result for the browser: drops the LLM replay trace and record-only data
+    (e.g. evidence context windows), which the UI never displays.
+    """
+    return _strip_keys({k: v for k, v in engine_result.items() if k != "llm_trace"}, RECORD_ONLY_KEYS)
 
 
 def _build_warnings(engine_result: Dict[str, Any]) -> List[str]:
