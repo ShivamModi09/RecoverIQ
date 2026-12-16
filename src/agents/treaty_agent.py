@@ -6,7 +6,7 @@ reinsurance contract terms, limits, retentions, perils, and page citations.
 
 from typing import Dict, Any, Optional
 import json
-from src.agents.groq_client import GroqClient
+from src.agents.llm_router import LLMProviderChain
 from src.extractor import DocumentExtractor
 
 SYSTEM_PROMPT = """You are the RecoverIQ Treaty Policy Intelligence Agent, an expert in commercial reinsurance law and underwriting.
@@ -34,12 +34,12 @@ Do not add conversational commentary. Return ONLY the JSON object.
 
 class TreatyIntelligenceAgent:
 
-    def __init__(self, groq_client: Optional[GroqClient] = None):
-        self.client = groq_client or GroqClient()
+    def __init__(self, llm_client: Optional[LLMProviderChain] = None):
+        self.client = llm_client or LLMProviderChain()
 
     def analyze_treaty(self, treaty_text: str) -> Dict[str, Any]:
         """
-        Extracts structured treaty parameters using Groq LLM.
+        Extracts structured treaty parameters using the LLM provider chain (Claude on Azure Foundry, Groq fallback).
         Falls back to rule-based extractor if LLM is unreachable.
         """
         user_prompt = f"Analyze this reinsurance treaty contract and extract all parameters:\n\n{treaty_text}"
@@ -52,7 +52,10 @@ class TreatyIntelligenceAgent:
 
         if resp["success"] and resp["content"]:
             data = resp["content"]
-            data["extracted_by"] = "Groq LLM Agent (openai/gpt-oss-120b)"
+            data["extracted_by"] = f"LLM Agent ({resp.get('display_name')})"
+            data["llm_provider"] = resp.get("provider")
+            data["llm_model"] = resp.get("model")
+            data["llm_fallback_reason"] = resp.get("fallback_reason")
             data["model_usage"] = resp.get("usage", {})
             return data
 

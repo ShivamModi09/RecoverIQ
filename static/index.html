@@ -613,7 +613,7 @@
           Autonomous Multi-Agent Reinsurance Pipeline (Interactive Flowchart)
         </h3>
         <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
-          Live telemetry stream visualizing data flow between Groq LLM agents, deterministic engines, and human sign-off.
+          Live telemetry stream visualizing data flow between LLM agents (Claude Opus 5.5 on Azure Foundry, Groq fallback), deterministic engines, and human sign-off.
         </p>
       </div>
       <button id="btn-stream-pipeline" class="btn-action" style="background: var(--exl-orange); color: #FFFFFF; font-weight: 700; border: none; box-shadow: 0 2px 8px rgba(243, 111, 33, 0.3);" onclick="startLivePipelineStream()">
@@ -626,7 +626,7 @@
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px;">
         <div>
           <h4 style="margin: 0; color: #1E293B; font-size: 1.05rem; font-weight: 800;">Autonomous Reinsurance Pipeline Progression</h4>
-          <p style="margin: 3px 0 0; color: var(--text-muted); font-size: 0.8rem;">Step-by-step progression through ingestion, Groq extraction, deterministic math, and analyst sign-off.</p>
+          <p style="margin: 3px 0 0; color: var(--text-muted); font-size: 0.8rem;">Step-by-step progression through ingestion, LLM extraction, deterministic math, and analyst sign-off.</p>
         </div>
         <div id="timeline-pct-badge" style="background: #FFF7ED; color: var(--exl-orange); font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 9999px; border: 1px solid #FED7AA;">Ready to Stream</div>
       </div>
@@ -647,7 +647,7 @@
         <!-- Step 2 -->
         <div class="tl-step" id="tl-step-2" style="display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 2; width: 110px;">
           <div class="tl-circle" id="tl-circle-2" style="width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #FFFFFF; border: 2px solid #CBD5E1; color: #64748B; font-size: 1.2rem; transition: all 0.3s; position: relative;">🤖</div>
-          <div style="font-size: 0.8rem; font-weight: 700; color: #1E293B; text-align: center;">2. Agent 1 (Groq)</div>
+          <div style="font-size: 0.8rem; font-weight: 700; color: #1E293B; text-align: center;">2. Agent 1 (LLM)</div>
           <div class="tl-status" id="tl-status-2" style="font-size: 0.65rem; color: #64748B; font-weight: 700; text-transform: uppercase;">Waiting</div>
         </div>
 
@@ -712,7 +712,7 @@
           <div class="wf-icon-box" style="background: rgba(30, 64, 175, 0.08); color: var(--exl-blue);">🤖</div>
           <div style="flex: 1;">
             <div class="wf-title" style="color: var(--exl-blue);">Agent 1: Treaty Policy Intelligence Agent</div>
-            <div class="wf-desc">Groq LLM (GPT-OSS 120B) · Structured JSON Schema Extraction with Page Citations</div>
+            <div class="wf-desc">Claude Opus 5.5 (Azure Foundry) · Groq fallback · Structured JSON Schema Extraction with Page Citations</div>
           </div>
         </div>
         <div class="wf-status-box" id="status-agent-a">
@@ -791,7 +791,7 @@
           <div class="wf-icon-box" style="background: rgba(30, 64, 175, 0.08); color: var(--exl-blue);">📝</div>
           <div style="flex: 1;">
             <div class="wf-title" style="color: var(--exl-blue);">Agent 2: Audit Brief Generator</div>
-            <div class="wf-desc">Groq LLM (GPT-OSS 120B) · Ceded Loss Proof-of-Loss Notice</div>
+            <div class="wf-desc">Claude Opus 5.5 (Azure Foundry) · Groq fallback · Ceded Loss Proof-of-Loss Notice</div>
           </div>
         </div>
         <div class="wf-status-box" id="status-agent-b">
@@ -984,6 +984,7 @@
             <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;" id="res-doc-meta">
               UMR: B0917ME2604512 · 32 Pages · London Market MRC
             </div>
+            <div id="res-llm-badge" style="display: none; margin-top: 6px; font-size: 0.72rem; font-weight: 700; border-radius: 6px; padding: 3px 10px; border: 1px solid; width: fit-content;"></div>
           </div>
         </div>
 
@@ -1173,7 +1174,7 @@
     <!-- Agent B: Live LLM Reinsurance Demand Notice Container -->
     <div id="llm-notice-container" style="display: none; margin-top: 16px; background: #F8FAFC; border: 1px solid var(--exl-blue); border-radius: 8px; padding: 18px; box-shadow: 0 4px 12px rgba(30,64,175,0.06);">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <h4 style="color: var(--exl-blue); font-size: 0.95rem; font-weight: 700;">🤖 Groq LLM Ceded Recovery Demand Brief (Agent B)</h4>
+        <h4 style="color: var(--exl-blue); font-size: 0.95rem; font-weight: 700;">🤖 LLM Ceded Recovery Demand Brief (Agent B)</h4>
         <span id="llm-model-badge" style="font-size: 0.7rem; background: rgba(30, 64, 175, 0.1); color: var(--exl-blue); padding: 3px 8px; border-radius: 4px; font-weight: 600; border: 1px solid rgba(30,64,175,0.2);"></span>
       </div>
       <div id="llm-notice-body" style="font-family: 'SF Mono', Monaco, Menlo, Consolas, monospace; font-size: 0.85rem; color: var(--text); line-height: 1.6; white-space: pre-wrap; background: #FFFFFF; border: 1px solid var(--card-border); border-radius: 6px; padding: 14px;"></div>
@@ -1498,15 +1499,15 @@ async function startLivePipelineStream() {
   setTimelineStep(1, 'done');
   appendTelemetry(`✔ <strong>Ingestion complete:</strong> Ingested ${allTreaties.length} treaties, 150 claims, and 300 broker transaction records from backend.`);
 
-  // Step 2: Agent A (Treaty Policy Intelligence via Groq LLM on Backend)
+  // Step 2: Agent A (Treaty Policy Intelligence via LLM provider chain on Backend)
   setStepCount('Step: 2 / 5 (Agent 1: Treaty Intelligence)');
   document.getElementById('timeline-pct-badge').innerText = 'Streaming (Step 2/5)';
   setTimelineStep(2, 'active');
   document.getElementById('timeline-progress-bar').style.width = '40%';
-  setDetail('Stage 2: Agent 1 (Treaty Policy Intelligence) is calling backend Groq LLM (openai/gpt-oss-120b) to extract attachment points, limits, hours clause, and covered perils with exact page citations...');
-  setNodeStatus('agent-a', 'Groq LLM Extracting JSON Schema...', 'active');
+  setDetail('Stage 2: Agent 1 (Treaty Policy Intelligence) is calling the backend LLM (Claude Opus 5.5 on Azure Foundry, Groq fallback) to extract attachment points, limits, hours clause, and covered perils with exact page citations...');
+  setNodeStatus('agent-a', 'LLM Extracting JSON Schema...', 'active');
   setArrowStatus('arrow-stage2-3', 'active');
-  appendTelemetry('🤖 <strong>Agent 1 (Treaty Policy Intelligence) Active:</strong> Calling backend Groq API (openai/gpt-oss-120b) to analyze raw contract clauses...');
+  appendTelemetry('🤖 <strong>Agent 1 (Treaty Policy Intelligence) Active:</strong> Calling backend LLM (Claude Opus 5.5 on Azure Foundry, Groq fallback) to analyze raw contract clauses...');
 
   try {
     const res = await fetch('/api/agent/extract-treaty', {
@@ -1517,7 +1518,7 @@ async function startLivePipelineStream() {
     const agentData = await res.json();
     await new Promise(r => setTimeout(r, 2000));
     setNodeStatus('agent-a', `Extracted: $${(agentData.retention_usd/1e6).toFixed(1)}M Ret / Page ${agentData.citation_page_retention}`, 'done');
-    appendTelemetry(`✔ <strong>Agent 1 Completed (Backend LLM):</strong> Extracted Treaty ${agentData.treaty_id} retention ($${(agentData.retention_usd/1e6).toFixed(1)}M), limit ($${(agentData.limit_usd/1e6).toFixed(1)}M), cited Page ${agentData.citation_page_retention}.`);
+    appendTelemetry(`✔ <strong>Agent 1 Completed (${agentData.extracted_by || 'Backend LLM'}):</strong> Extracted Treaty ${agentData.treaty_id} retention ($${(agentData.retention_usd/1e6).toFixed(1)}M), limit ($${(agentData.limit_usd/1e6).toFixed(1)}M), cited Page ${agentData.citation_page_retention}.`);
   } catch (e) {
     await new Promise(r => setTimeout(r, 2000));
     setNodeStatus('agent-a', 'Extracted: $2.0M Ret (Cached)', 'done');
@@ -1563,15 +1564,15 @@ async function startLivePipelineStream() {
   updateWorkbenchBanner();
   renderTable();
 
-  // Step 4: Agent B (Audit Demand Brief via Groq LLM on Backend)
+  // Step 4: Agent B (Audit Demand Brief via LLM provider chain on Backend)
   setStepCount('Step: 4 / 5 (Agent 2: Audit Brief Generator)');
   document.getElementById('timeline-pct-badge').innerText = 'Streaming (Step 4/5)';
   setTimelineStep(4, 'active');
   document.getElementById('timeline-progress-bar').style.width = '85%';
-  setDetail('Stage 4: Agent 2 (Audit Demand Brief Generator) is calling backend Groq LLM to synthesize an adjuster-grade Ceded Loss Notice and recovery demand citing Treaty Article IV...');
-  setNodeStatus('agent-b', 'Groq LLM Drafting Demand Notice...', 'active');
+  setDetail('Stage 4: Agent 2 (Audit Demand Brief Generator) is calling the backend LLM to synthesize an adjuster-grade Ceded Loss Notice and recovery demand citing Treaty Article IV...');
+  setNodeStatus('agent-b', 'LLM Drafting Demand Notice...', 'active');
   setArrowStatus('arrow-stage4-5', 'active');
-  appendTelemetry('📝 <strong>Agent 2 (Audit & Demand Brief Generator) Active:</strong> Calling backend Groq API to draft formal Ceded Loss Proof-of-Loss Notice for motivating storm claim CLM-2025-001 ($279,310.34)...');
+  appendTelemetry('📝 <strong>Agent 2 (Audit & Demand Brief Generator) Active:</strong> Calling backend LLM to draft formal Ceded Loss Proof-of-Loss Notice for motivating storm claim CLM-2025-001 ($279,310.34)...');
 
   try {
     const resB = await fetch('/api/agent/generate-notice', {
@@ -1582,7 +1583,7 @@ async function startLivePipelineStream() {
     const brief = await resB.json();
     await new Promise(r => setTimeout(r, 2000));
     setNodeStatus('agent-b', `Drafted ${brief.notice_reference}`, 'done');
-    appendTelemetry(`✔ <strong>Agent 2 Completed (Backend LLM):</strong> Generated formal demand notice citing Treaty Article IV. Recovery demanded: $279,310.34.`);
+    appendTelemetry(`✔ <strong>Agent 2 Completed (${brief.generated_by || 'Backend LLM'}):</strong> Generated formal demand notice citing Treaty Article IV. Recovery demanded: $279,310.34.`);
   } catch (e) {
     await new Promise(r => setTimeout(r, 2000));
     setNodeStatus('agent-b', 'Drafted Demand Brief', 'done');
@@ -1645,7 +1646,7 @@ function renderTreaties() {
         <div>Excluded: <span style="color: var(--danger); font-weight: 600;">${t.excluded_perils.join(', ')}</span></div>
       </div>
       <div style="margin-top: 14px;">
-        <button class="btn-audit" style="background: var(--exl-orange); border-color: var(--exl-orange);" onclick="runLiveTreatyExtraction('${t.treaty_id}')">🤖 Run Live LLM Extraction (Groq)</button>
+        <button class="btn-audit" style="background: var(--exl-orange); border-color: var(--exl-orange);" onclick="runLiveTreatyExtraction('${t.treaty_id}')">🤖 Run Live LLM Extraction</button>
       </div>
       <div id="agent-output-${t.treaty_id}" style="display:none; margin-top: 10px; background: #F8FAFC; padding: 12px; border-radius: 6px; font-size: 0.8rem; border: 1px solid var(--exl-blue); color: var(--text);"></div>
     `;
@@ -1656,7 +1657,7 @@ function renderTreaties() {
 async function runLiveTreatyExtraction(treatyId) {
   const box = document.getElementById(`agent-output-${treatyId}`);
   box.style.display = 'block';
-  box.innerHTML = '<span style="color: var(--exl-blue); font-weight: 600;">⏳ Groq Agent analyzing raw legal contract...</span>';
+  box.innerHTML = '<span style="color: var(--exl-blue); font-weight: 600;">⏳ LLM Agent analyzing raw legal contract...</span>';
 
   try {
     const res = await fetch('/api/agent/extract-treaty', {
@@ -1666,7 +1667,7 @@ async function runLiveTreatyExtraction(treatyId) {
     });
     const data = await res.json();
     box.innerHTML = `
-      <div style="color: var(--exl-blue); font-weight: 700; margin-bottom: 6px;">✓ ${data.extracted_by || 'Groq LLM Agent'}</div>
+      <div style="color: var(--exl-blue); font-weight: 700; margin-bottom: 6px;">✓ ${data.extracted_by || 'LLM Agent'}</div>
       <div style="margin-bottom: 2px;">Retention: <strong>$${Number(data.retention_usd).toLocaleString()}</strong> (Cited Page: ${data.citation_page_retention})</div>
       <div style="margin-bottom: 2px;">Limit: <strong>$${Number(data.limit_usd).toLocaleString()}</strong> (Cited Page: ${data.citation_page_limit})</div>
       <div style="margin-bottom: 2px;">Covered Perils: <span style="color: var(--success);">${data.covered_perils ? data.covered_perils.join(', ') : 'N/A'}</span></div>
@@ -1684,7 +1685,7 @@ async function generateLLMNotice() {
   const badge = document.getElementById('llm-model-badge');
 
   btn.disabled = true;
-  btn.innerText = '⏳ Groq Agent Synthesizing Brief...';
+  btn.innerText = '⏳ LLM Agent Synthesizing Brief...';
   container.style.display = 'block';
   body.innerText = 'Analyzing mathematical proof and drafting formal Proof-of-Loss Notice...';
 
@@ -1695,7 +1696,7 @@ async function generateLLMNotice() {
       body: JSON.stringify({claim_id: activeClaimId})
     });
     const data = await res.json();
-    badge.innerText = data.generated_by || 'Groq GPT-OSS 120B';
+    badge.innerText = data.generated_by || 'LLM Agent';
     body.innerHTML = `
 <strong>REFERENCE:</strong> ${data.notice_reference} | <strong>TREATY:</strong> ${data.treaty_id}
 <br><br>
@@ -1899,6 +1900,36 @@ async function showLoadingPipeline(docName) {
   await new Promise(r => setTimeout(r, 150));
 }
 
+// Shows which LLM actually produced the extraction (Claude on Azure Foundry is primary, Groq is fallback)
+function renderLlmBadge(llm, isReinsurance) {
+  const el = document.getElementById('res-llm-badge');
+  if (!el) return;
+  if (!isReinsurance || !llm) { el.style.display = 'none'; return; }
+  const attempts = llm.attempts || [];
+  const failedBefore = attempts.filter(a => !a.skipped && !a.success);
+  const primary = attempts[0];
+  let text, bg, fg, border, title = '';
+  if (llm.model_used) {
+    const isPrimary = llm.provider === 'azure_foundry';
+    text = `🤖 Extracted by ${llm.model_display || llm.model_used}`;
+    if (!isPrimary) {
+      const why = primary && primary.skipped ? 'primary not configured' : 'primary failed';
+      text += ` (fallback — ${why})`;
+    }
+    bg = isPrimary ? '#EEF2FF' : '#FFF7ED';
+    fg = isPrimary ? '#3730A3' : '#9A3412';
+    border = isPrimary ? '#C7D2FE' : '#FED7AA';
+  } else {
+    text = '⚙️ Deterministic rules only — no LLM available';
+    bg = '#FEF2F2'; fg = '#991B1B'; border = '#FECACA';
+  }
+  title = attempts.map(a => `${a.attempt}. ${a.provider} / ${a.model}: ${a.skipped ? 'skipped (not configured)' : (a.success ? 'success' : 'failed — ' + (a.error || 'unknown'))}`).join('\n');
+  el.innerText = text;
+  el.title = title;
+  el.style.background = bg; el.style.color = fg; el.style.borderColor = border;
+  el.style.display = 'block';
+}
+
 function populateContractData(data) {
   document.getElementById('contract-empty-state').style.display = 'none';
   document.getElementById('contract-loading-state').style.display = 'none';
@@ -1918,6 +1949,7 @@ function populateContractData(data) {
   metaParts.push(doc.document_type || 'Document');
   metaParts.push(`${doc.pages || 1} Pages`);
   document.getElementById('res-doc-meta').innerText = metaParts.join(' · ');
+  renderLlmBadge(data.llm, isReinsurance);
 
   totalPdfPages = doc.pages || 1;
   currentPdfPage = 1;

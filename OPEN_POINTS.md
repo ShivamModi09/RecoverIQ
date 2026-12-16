@@ -79,7 +79,16 @@ None of them block the current work. Each one is a candidate for a later iterati
   If it's missing, persisting still works but each record gets the warning `record_schema_validation_skipped:jsonschema_not_installed`,
   and `test_schema_validation_dependency_installed` fails. Recreate any virtualenv with `pip install -r requirements.txt`.
 
-## 13. Housekeeping
-- `.env.example` is deleted in the local working copy. It was not part of this work, so it was not committed. Decide whether to restore it.
+## 13. Claude on Azure Foundry not yet tested live
+- **Where:** `src/agents/foundry_client.py`, `src/agents/llm_router.py`; added Dec 2026 as the primary LLM, with Groq as fallback.
+- **Status:** offline tests cover the request shape, JSON parsing, refusals, truncation and the fallback. A request to the
+  endpoint with a fake key returned a clean 401. No key exists on the dev machine yet, so no real Claude extraction has run.
+- **When the key is added:** run one Meridian extraction and check the badge reads "Claude Opus 5.5 · Azure AI Foundry",
+  the latency (Claude thinks before answering; `ANTHROPIC_FOUNDRY_EFFORT=low` is faster), and token usage in the record.
+- **Not added:** prompt caching of the system prompt, structured-output (JSON schema) enforcement, and the SDK's refusal
+  fallback middleware (a refusal currently falls through to Groq).
+
+## 14. Housekeeping
+- `.env.example` was restored and now lists the Azure Foundry settings next to `GROQ_API_KEY`.
 - `PLAN_EXTRACTION_PERSISTENCE_TEMP.md` is a temporary working plan. Delete it once this branch is merged.
 - UI-only data (`rects`, `quick_jumps`) is deliberately not persisted. Revisit if a downstream consumer needs highlight boxes.

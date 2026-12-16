@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://recoveriq.local/schemas/contract_extraction/1.1.0",
+  "$id": "https://recoveriq.local/schemas/contract_extraction/1.2.0",
   "title": "RecoverIQ Contract Extraction Record",
   "description": "One persisted Contract Intelligence run for one PDF. Consumed by downstream agents.",
   "type": "object",
@@ -77,8 +77,21 @@
       "type": "object",
       "required": ["provider", "invoked", "model_used", "system_prompt_sha256", "user_prompt_sha256", "attempts", "total_usage", "discarded_items", "raw_trace_ref"],
       "properties": {
-        "provider": { "type": "string" },
+        "provider": { "type": ["string", "null"], "description": "Provider that produced the LLM output (azure_foundry | groq); null when no LLM succeeded" },
+        "model_display": { "type": ["string", "null"] },
         "invoked": { "type": "boolean" },
+        "cascade": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["provider", "model"],
+            "properties": {
+              "provider": { "type": "string" },
+              "model": { "type": "string" },
+              "reasoning_effort": { "type": ["string", "null"] }
+            }
+          }
+        },
         "skipped_reason": { "type": ["string", "null"] },
         "model_used": { "type": ["string", "null"] },
         "system_prompt_sha256": { "$ref": "#/$defs/sha256" },
@@ -87,10 +100,14 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["attempt", "model", "success", "error", "latency_ms", "usage"],
+            "required": ["attempt", "provider", "model", "skipped", "success", "error", "latency_ms", "usage"],
             "properties": {
               "attempt": { "type": "integer", "minimum": 1 },
+              "provider": { "type": "string" },
               "model": { "type": "string" },
+              "skipped": { "type": "boolean", "description": "True when the provider was not configured (no network call made)" },
+              "stop_reason": { "type": ["string", "null"] },
+              "request_id": { "type": ["string", "null"] },
               "reasoning_effort": { "type": ["string", "null"] },
               "success": { "type": "boolean" },
               "error": { "type": ["string", "null"] },

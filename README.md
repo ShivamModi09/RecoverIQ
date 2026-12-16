@@ -135,8 +135,8 @@ RecoverIQ is built with radical simplicity and zero third-party bloat. All core 
 ### Prerequisites
 - **Python 3.9 or higher** (`python3 --version`)
 - **Git** (`git --version`)
-- **Dependencies:** Install PDF & API packages via `pip install -r requirements.txt` (`pymupdf`, `pypdf`, `groq`, `python-dotenv`).
-- *(Optional)* **Groq API Key** for live LLM contract extraction and notice drafting (`export GROQ_API_KEY="..."`). Deterministic fallbacks run automatically if offline.
+- **Dependencies:** Install PDF & API packages via `pip install -r requirements.txt` (`pymupdf`, `pypdf`, `groq`, `python-dotenv`, `jsonschema`, `anthropic`).
+- *(Optional)* **LLM keys** for live contract extraction and notice drafting. **Primary:** Claude Opus 5.5 on Azure AI Foundry (`ANTHROPIC_FOUNDRY_API_KEY`). **Fallback:** Groq (`GROQ_API_KEY`). Deterministic rules run automatically if neither is reachable.
 
 ### 1. Clone the Repository
 ```bash
@@ -144,13 +144,18 @@ git clone https://github.com/ShivamModi09/RecoverIQ.git
 cd RecoverIQ
 ```
 
-### 2. Configure Environment (Optional for Live Groq LLM)
-If you want to run live LLM contract parsing and notice drafting via Groq:
+### 2. Configure Environment (Optional for Live LLM)
+LLM calls go to **Claude Opus 5.5 on Azure AI Foundry first**, then fall back to **Groq**, then to deterministic rules:
 ```bash
 cp .env.example .env
-# Edit .env and insert your GROQ_API_KEY
+# Edit .env:
+#   ANTHROPIC_FOUNDRY_API_KEY=<Azure Foundry key>      (primary)
+#   ANTHROPIC_FOUNDRY_BASE_URL=https://recoveriq.services.ai.azure.com/anthropic
+#   ANTHROPIC_FOUNDRY_DEPLOYMENT=claude-opus-5-5
+#   ANTHROPIC_FOUNDRY_EFFORT=medium                     (low | medium | high | xhigh | max)
+#   GROQ_API_KEY=<Groq key>                             (fallback)
 ```
-*(Alternatively, run `export GROQ_API_KEY="your-key"`. If omitted, RecoverIQ automatically falls back to deterministic rule extraction without failing).*
+*(Environment variables with the same names also work. Any provider without a key is skipped. The Contract tab shows which model produced each extraction; hover the badge to see every attempt.)*
 
 ---
 
@@ -284,6 +289,8 @@ Then open your browser to:
 │   ├── reconciler.py                # 3-Way Reconciliation & Leakage Detection Engine
 │   └── agents/
 │       ├── groq_client.py           # Standard Library Groq Cloud LLM Client
+│       ├── foundry_client.py        # Claude Opus 5.5 on Azure AI Foundry (primary LLM)
+│       ├── llm_router.py            # Provider chain: Foundry first, Groq fallback
 │       ├── treaty_agent.py          # Agent 1: Treaty Policy Intelligence (Groq)
 │       └── explainer_agent.py       # Agent 2: Audit & Legal Demand Brief (Groq)
 ├── scripts/

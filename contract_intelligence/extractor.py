@@ -3,7 +3,7 @@ RecoverIQ Contract Intelligence Engine (Fixed 25-Field Canonical Schema)
 Universal Reinsurance Treaty & MRC Slip Extractor with:
   1. Zero-token Structural Gatekeeper & Smart Page Router
   2. Fixed 25-Field Canonical Schema (explicit `null` when absent from PDF)
-  3. Single-pass Groq Semantic Extraction + Deterministic Header Supplement
+  3. Single-pass LLM Semantic Extraction (Claude on Azure Foundry -> Groq fallback) + Deterministic Header Supplement
   4. Deterministic PyMuPDF Citation Grounder & Bounding-Box Verifier
 """
 
@@ -25,10 +25,12 @@ from contract_intelligence.context_window import (
     DEFAULT_BEFORE_CHARS,
     DocumentText,
 )
+from src.agents.foundry_client import FoundryClaudeClient
 from src.agents.groq_client import GroqClient
+from src.agents.llm_router import GROQ_PROVIDER_ID, display_name
 
-ENGINE_VERSION = "1.1.0"
-LLM_PROVIDER = "groq"
+ENGINE_VERSION = "1.2.0"
+FOUNDRY_PROVIDER_ID = FoundryClaudeClient.provider
 
 # Pipeline configuration (recorded verbatim in every run record)
 PIPELINE_CONFIG: Dict[str, Any] = {
@@ -90,11 +92,18 @@ Return ONLY valid JSON with all 25 fields."""
 
 EXTRACTION_SYSTEM_PROMPT = _build_extraction_system_prompt()
 
-MODEL_CASCADE: List[Tuple[str, str]] = [
-    ("qwen/qwen3.8-27b", "none"),
-    ("openai/gpt-oss-120b", "low"),
-    ("openai/gpt-oss-20b", "low"),
-]
+def _build_model_cascade() -> List[Tuple[str, str, str]]:
+    """(provider, model, reasoning_effort) in order of preference: Claude on Azure Foundry, then Groq."""
+    primary = FoundryClaudeClient()
+    return [
+        (FOUNDRY_PROVIDER_ID, primary.model, primary.effort),
+        (GROQ_PROVIDER_ID, "qwen/qwen3.8-27b", "none"),
+        (GROQ_PROVIDER_ID, "openai/gpt-oss-120b", "low"),
+        (GROQ_PROVIDER_ID, "openai/gpt-oss-20b", "low"),
+    ]
+
+
+MODEL_CASCADE: List[Tuple[str, str, str]] = _build_model_cascade()
 
 
 class ContractExtractionEngine:
@@ -112,12 +121,17 @@ class ContractExtractionEngine:
         self.pages_norm: List[str] = []
         self.doc_text: Optional[DocumentText] = None
         self.client = groq_client or GroqClient()
-        # Builds the per-model client for each cascade attempt (injectable for offline tests)
-        self.client_factory = client_factory or (
-            lambda model_id: GroqClient(api_key=self.client.api_key, model=model_id)
-        )
+        # Optional override building the client for each cascade attempt from its model id (offline tests)
+        self.client_factory = client_factory
         if pdf_path and os.path.exists(pdf_path):
             self.load_pdf(pdf_path)
+
+    def _client_for(self, provider: str, model_id: str) -> Any:
+        if self.client_factory is not None:
+            return self.client_factory(model_id)
+        if provider == FOUNDRY_PROVIDER_ID:
+            return FoundryClaudeClient(model=model_id)
+        return GroqClient(api_key=self.client.api_key, model=model_id)
 
     def load_pdf(self, pdf_path: str):
         self.pdf_path = pdf_path
@@ -500,17 +514,18 @@ class ContractExtractionEngine:
         self, user_prompt: str
     ) -> Tuple[Dict[str, Any], Optional[str], List[Dict[str, Any]], List[Dict[str, Any]]]:
         """
-        Tries each model in MODEL_CASCADE until one returns a JSON object.
+        Tries each (provider, model) in MODEL_CASCADE until one returns a JSON object.
         Returns (final_response, model_used, attempts_metadata, raw_responses).
-        Every attempt (success or failure) is recorded for the audit trail.
+        Every attempt (success, failure, or skipped because the provider is not configured)
+        is recorded for the audit trail. The provider that answered is in final_response["provider"].
         """
         attempts: List[Dict[str, Any]] = []
         raw_responses: List[Dict[str, Any]] = []
         final_resp: Dict[str, Any] = {"success": False, "error": "Not run"}
         model_used: Optional[str] = None
 
-        for model_id, reff in MODEL_CASCADE:
-            client = self.client_factory(model_id)
+        for provider, model_id, reff in MODEL_CASCADE:
+            client = self._client_for(provider, model_id)
             attempt_no = len(attempts) + 1
             started_at = _utc_now_iso()
             t0 = time.perf_counter()
@@ -530,9 +545,12 @@ class ContractExtractionEngine:
             if not ok:
                 error = resp.get("error") or ("non_object_json_content" if resp.get("success") else "unknown_error")
 
+            skipped = bool(resp.get("not_configured"))
             attempts.append({
                 "attempt": attempt_no,
+                "provider": provider,
                 "model": model_id,
+                "skipped": skipped,
                 "reasoning_effort": reff,
                 "temperature": PIPELINE_CONFIG["llm_temperature"],
                 "max_tokens": PIPELINE_CONFIG["llm_max_tokens"],
@@ -542,16 +560,22 @@ class ContractExtractionEngine:
                 "success": ok,
                 "error": error,
                 "response_model": resp.get("model"),
+                "stop_reason": resp.get("stop_reason"),
+                "request_id": resp.get("request_id"),
                 "usage": resp.get("usage") or {},
             })
             raw_responses.append({
                 "attempt": attempt_no,
+                "provider": provider,
                 "model": model_id,
                 "success": ok,
                 "error": error,
                 "content": resp.get("content"),
+                "raw_text": resp.get("raw_text"),
             })
-            final_resp = resp
+            if skipped:
+                continue  # keep the last real response as the error source
+            final_resp = dict(resp, provider=provider)
             if ok:
                 model_used = model_id
                 break
@@ -617,12 +641,18 @@ class ContractExtractionEngine:
         discarded_items: List[Dict[str, Any]],
         skipped_reason: Optional[str] = None,
     ) -> Dict[str, Any]:
+        provider_used = None
+        if model_used:
+            provider_used = next(
+                (a.get("provider") for a in attempts if a.get("success") and a.get("model") == model_used), None
+            )
         return {
-            "provider": LLM_PROVIDER,
-            "invoked": bool(attempts),
-            "skipped_reason": skipped_reason,
+            "provider": provider_used,
             "model_used": model_used,
-            "cascade": [{"model": m, "reasoning_effort": r} for m, r in MODEL_CASCADE],
+            "model_display": display_name(provider_used, model_used) if model_used else None,
+            "invoked": any(not a.get("skipped") for a in attempts),
+            "skipped_reason": skipped_reason,
+            "cascade": [{"provider": p, "model": m, "reasoning_effort": r} for p, m, r in MODEL_CASCADE],
             "system_prompt_sha256": _sha256_text(EXTRACTION_SYSTEM_PROMPT),
             "user_prompt_sha256": _sha256_text(user_prompt) if user_prompt is not None else None,
             "user_prompt_chars": len(user_prompt) if user_prompt is not None else 0,
@@ -727,6 +757,7 @@ class ContractExtractionEngine:
         llm_resp, model_used, llm_attempts, llm_raw_responses = self._run_llm_cascade(user_prompt)
         llm_ok = model_used is not None
         active_model = model_used or self.client.model
+        active_display = display_name(llm_resp.get("provider"), model_used) if llm_ok else active_model
 
         full_text_low = " ".join(self.pages_norm).lower()
         doc_has_amendment_markers = any(
@@ -740,7 +771,7 @@ class ContractExtractionEngine:
         llm_rejections: Dict[str, List[Dict[str, Any]]] = {}
         discarded_items: List[Dict[str, Any]] = []
         doc_summary: Dict[str, Any] = {}
-        extraction_mode = f"Semantic LLM ({active_model}) + PyMuPDF Grounded"
+        extraction_mode = f"Semantic LLM ({active_display}) + PyMuPDF Grounded"
         token_usage = llm_resp.get("usage", {}) if llm_ok else {}
 
         def _reject(fid: str, reason: str, raw_val: Any, **extra: Any) -> None:

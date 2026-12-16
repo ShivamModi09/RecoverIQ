@@ -1,4 +1,4 @@
-# Contract Extraction Record — Format Reference (v1.1.0)
+# Contract Extraction Record — Format Reference (v1.2.0)
 
 Every time the Contract Intelligence agent analyses a PDF, it persists one **run record**.
 Downstream agents should read these records rather than calling the extractor or the UI API.
@@ -41,22 +41,35 @@ data/extractions/                      root; override with env RECOVERIQ_EXTRACT
 
 | Key | Content |
 |---|---|
-| `record_type`, `record_schema_version` | `"contract_extraction"`, `"1.1.0"` |
+| `record_type`, `record_schema_version` | `"contract_extraction"`, `"1.2.0"` |
 | `canonical_schema` | version, SHA-256 of the 25-field schema definition, field count |
 | `document` | `document_id`, `sha256`, `original_filename`, `file_size_bytes`, `page_count`, `source_uri`, `pdf_metadata` |
 | `run` | `run_id`, `status`, `trigger` (upload/sample/evaluation/api), timestamps, `duration_ms`, `extraction_mode`, `engine` (version, git commit, dirty flag), `pipeline_config` |
 | `classification` | gatekeeper verdict, document sub-type, markers found |
 | `routing` | pages sent to the LLM, char/token estimates, per-page scores |
-| `llm` | `provider`, `model_used`, `cascade`, prompt SHA-256s, every `attempts[]` entry (model, effort, latency, success/error, usage), `total_usage`, `discarded_items`, `raw_trace_ref` |
+| `llm` | `provider` (who produced the output: `azure_foundry` / `groq` / null), `model_used`, `model_display`, `cascade` (provider + model + effort, in order), prompt SHA-256s, every `attempts[]` entry (provider, model, `skipped`, effort, latency, success/error, stop_reason, request_id, usage), `total_usage`, `discarded_items`, `raw_trace_ref` |
 | `summary` | `umr`, `cedant`, `document_type` as `{value, source}`, plus `review_status` and `rejection_reason` |
 | `fields` | **always 25**, in canonical order: `field_id, category, label, value, confidence, has_endorsement_override, override_details, evidence[], provenance`. Each evidence item has `page, quote, context, context_window` |
 | `elements` | the 9 structural elements (active flag, linked fields, evidence, provenance) |
 | `participants` | cedant summary + reinsurer list + `provenance` (which field or PDF scan each cedant value came from) |
 | `kpis` | counts, including `fields_by_source` |
-| `warnings` | e.g. `llm_unavailable:deterministic_rules_only`, `llm_cascade_fallback:...`, `engine_code_has_uncommitted_changes` |
+| `warnings` | e.g. `llm_unavailable:deterministic_rules_only`, `llm_provider_not_configured:azure_foundry:claude-opus-5-5`, `llm_cascade_fallback:...`, `engine_code_has_uncommitted_changes` |
 
 Values are still **free text**. Typed values (amounts, currencies, dates) are planned for a later version.
 UI-only data (highlight `rects`, `quick_jumps`) is not persisted.
+
+## LLM providers (added in v1.2.0)
+
+The extractor tries providers in this order and records every attempt:
+
+1. **Claude Opus 5.5 on Azure AI Foundry** (`azure_foundry`, primary). Skipped with no network call when
+   `ANTHROPIC_FOUNDRY_API_KEY` is empty; the attempt is kept with `skipped: true` and the record gets
+   `llm_provider_not_configured:...` (a skip does not count as a cascade failure).
+2. **Groq** (`groq`, fallback): `qwen/qwen3.8-27b` → `openai/gpt-oss-120b` → `openai/gpt-oss-20b`.
+
+Claude usage is stored with both Anthropic keys (`input_tokens`, `output_tokens`, cache counters, `effort`) and
+OpenAI-style keys (`prompt_tokens`, `completion_tokens`, `total_tokens`) so `total_usage` sums across providers.
+A Claude refusal, truncated (`max_tokens`) answer or invalid JSON is a failed attempt and the cascade moves on.
 
 ## Context window (added in v1.1.0)
 

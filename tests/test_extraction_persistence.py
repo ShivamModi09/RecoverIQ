@@ -84,7 +84,7 @@ class TestFieldProvenance(unittest.TestCase):
         p = f["provenance"]
         self.assertEqual(f["value"], "USD")
         self.assertEqual(p["source"], prov.SOURCE_LLM)
-        self.assertEqual(p["model"], MODEL_CASCADE[0][0])
+        self.assertEqual(p["model"], MODEL_CASCADE[0][1])
         self.assertEqual(p["grounding"]["method"], prov.GROUND_EXACT)
         self.assertEqual(p["grounding"]["matched_page"], 1)
         self.assertEqual(p["llm_raw"]["val"], "USD")
@@ -135,16 +135,18 @@ class TestFieldProvenance(unittest.TestCase):
 
     def test_cascade_fallback_records_both_attempts_and_usage(self):
         def factory(model_id):
-            return FailingClient() if model_id == MODEL_CASCADE[0][0] else StubClient(model_id, self.llm_content)
+            return FailingClient() if model_id == MODEL_CASCADE[0][1] else StubClient(model_id, self.llm_content)
 
         res = ContractExtractionEngine(MARINE, client_factory=factory).extract_contract()
         llm = res["llm"]
-        self.assertEqual(llm["model_used"], MODEL_CASCADE[1][0])
+        self.assertEqual(llm["model_used"], MODEL_CASCADE[1][1])
+        self.assertEqual(llm["provider"], "groq")
+        self.assertEqual([a["provider"] for a in llm["attempts"]], ["azure_foundry", "groq"])
         self.assertEqual([a["success"] for a in llm["attempts"]], [False, True])
         self.assertEqual(llm["total_usage"]["total_tokens"], 140)
         self.assertEqual(len(res["llm_trace"]["responses"]), 2)
         currency = next(f for f in res["fields"] if f["field_id"] == "contract.currency")
-        self.assertEqual(currency["provenance"]["model"], MODEL_CASCADE[1][0])
+        self.assertEqual(currency["provenance"]["model"], MODEL_CASCADE[1][1])
 
     def test_summary_and_participant_provenance(self):
         self.assertEqual(self.stub_res["summary_provenance"]["cedant"], "llm_summary")
@@ -368,7 +370,7 @@ class TestContextWindow(unittest.TestCase):
         self.assertEqual(self.res["run"]["pipeline_config"]["context_window_after_chars"], 800)
         with tempfile.TemporaryDirectory() as tmp:
             record, _ = persist_extraction(self.res, MERIDIAN, store=LocalJsonStore(tmp))
-        self.assertEqual(record["record_schema_version"], "1.1.0")
+        self.assertEqual(record["record_schema_version"], "1.2.0")
         self.assertEqual(validate_record(record), [])
         bad = copy.deepcopy(record)
         next(f for f in bad["fields"] if f["value"])["evidence"][0].pop("context_window")

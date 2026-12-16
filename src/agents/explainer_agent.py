@@ -6,7 +6,7 @@ using Groq LLM (GPT-OSS 120B) based on verified deterministic calculation proofs
 
 from typing import Dict, Any, Optional
 import json
-from src.agents.groq_client import GroqClient
+from src.agents.llm_router import LLMProviderChain
 
 SYSTEM_PROMPT = """You are the RecoverIQ Audit & Legal Explanation Agent, an expert in commercial reinsurance claims advocacy.
 Your task is to analyze an identified reinsurance recovery leakage and synthesize a formal, adjuster-grade "Reinsurance Ceded Loss Notice & Billing Demand Brief".
@@ -29,12 +29,12 @@ Do not hallucinate dollar amounts. Strictly use the exact verified figures provi
 
 class ReconciliationExplainerAgent:
 
-    def __init__(self, groq_client: Optional[GroqClient] = None):
-        self.client = groq_client or GroqClient()
+    def __init__(self, llm_client: Optional[LLMProviderChain] = None):
+        self.client = llm_client or LLMProviderChain()
 
     def generate_audit_brief(self, finding: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Synthesizes a formal audit brief and billing notice using Groq LLM.
+        Synthesizes a formal audit brief and billing notice using the LLM provider chain (Claude on Azure Foundry, Groq fallback).
         """
         user_prompt = f"""Generate a formal Reinsurance Ceded Loss Notice & Billing Demand Brief based on this verified finding:
 Claim ID: {finding['claim_id']}
@@ -62,7 +62,10 @@ Calculation Steps: {json.dumps(finding.get('calculation_steps', []))}
 
         if resp["success"] and resp["content"]:
             data = resp["content"]
-            data["generated_by"] = "Groq LLM Agent (openai/gpt-oss-120b)"
+            data["generated_by"] = f"LLM Agent ({resp.get('display_name')})"
+            data["llm_provider"] = resp.get("provider")
+            data["llm_model"] = resp.get("model")
+            data["llm_fallback_reason"] = resp.get("fallback_reason")
             data["model_usage"] = resp.get("usage", {})
             return data
 

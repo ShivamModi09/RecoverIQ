@@ -86,6 +86,7 @@ class GroqClient:
                 usage = data.get("usage", {})
                 return {
                     "success": True,
+                    "provider": "groq",
                     "content": json.loads(content) if json_mode else content,
                     "model": data.get("model", self.model),
                     "usage": usage
@@ -93,6 +94,8 @@ class GroqClient:
         except Exception as e:
             return {
                 "success": False,
+                "provider": "groq",
+                "model": self.model,
                 "error": str(e),
                 "content": None
             }

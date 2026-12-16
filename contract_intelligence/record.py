@@ -23,7 +23,7 @@ from contract_intelligence.schema import CANONICAL_SCHEMA
 
 RECORD_TYPE = "contract_extraction"
 LLM_TRACE_RECORD_TYPE = "contract_extraction_llm_trace"
-RECORD_SCHEMA_VERSION = "1.1.0"  # 1.1.0: evidence[].context_window
+RECORD_SCHEMA_VERSION = "1.2.0"  # 1.1.0: evidence[].context_window; 1.2.0: multi-provider llm block
 CANONICAL_SCHEMA_VERSION = "25F-v1"
 
 # Presentation-only keys that are not persisted (highlight boxes, UI navigation buttons)
@@ -142,8 +142,12 @@ def _build_warnings(engine_result: Dict[str, Any]) -> List[str]:
     if engine_result.get("status") == "VALID_REINSURANCE_CONTRACT" and not llm.get("model_used"):
         warnings.append("llm_unavailable:deterministic_rules_only")
     attempts = llm.get("attempts") or []
-    if llm.get("model_used") and len(attempts) > 1:
-        warnings.append(f"llm_cascade_fallback:{len(attempts) - 1}_failed_attempt(s)_before_success")
+    skipped = [a for a in attempts if a.get("skipped")]
+    for a in skipped:
+        warnings.append(f"llm_provider_not_configured:{a.get('provider')}:{a.get('model')}")
+    real_attempts = [a for a in attempts if not a.get("skipped")]
+    if llm.get("model_used") and len(real_attempts) > 1:
+        warnings.append(f"llm_cascade_fallback:{len(real_attempts) - 1}_failed_attempt(s)_before_success")
     if llm.get("discarded_items"):
         warnings.append(f"llm_discarded_items:{len(llm['discarded_items'])}")
     git = engine_git_info()
