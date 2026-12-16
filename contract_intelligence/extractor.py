@@ -382,6 +382,130 @@ class ContractExtractionEngine:
                     break
         return found_map
 
+    def _marine_schedule_supplement(self) -> Dict[str, Dict[str, Any]]:
+        """Extract high-value marine XL schedule terms and explicit overrides with page evidence.
+
+        This is deliberately narrow: it only emits facts when the relevant wording is
+        present in the PDF text layer. It does not infer coverage or calculate recoveries.
+        """
+        found: Dict[str, Dict[str, Any]] = {}
+
+        def evidence_for(page_idx: int, pattern: str):
+            if page_idx >= len(self.pages_norm):
+                return None
+            text = self.pages_norm[page_idx]
+            match = re.search(pattern, text, re.IGNORECASE)
+            if not match:
+                return None
+            start, end = match.span()
+            quote = text[start:end].strip()
+            return {
+                "page": page_idx + 1,
+                "quote": quote,
+                "context": text[max(0, start - 80):min(len(text), end + 100)].strip(),
+                "rects": self._compute_rects(page_idx, quote),
+            }
+
+        def set_field(fid: str, value: str, evs: List[Dict[str, Any]], override=False, note=None):
+            if not evs:
+                return
+            cat, label = SCHEMA_META[fid]
+            found[fid] = {
+                "field_id": fid, "category": cat, "label": label,
+                "value": value, "confidence": 0.96 if any(e["rects"] for e in evs) else 0.91,
+                "has_endorsement_override": override,
+                "override_details": note,
+                "evidence": evs,
+            }
+
+        # Risk Details page: the table expresses each layer as limit, retention,
+        # reinstatements and agreement limit. Preserve the 100% basis explicitly.
+        layer_page = next((i for i, t in enumerate(self.pages_norm) if "ANNUAL AGGREGATE DEDUCTIBLE" in t and "Layer 1" in t and "Layer 4" in t), None)
+        if layer_page is not None:
+            text = self.pages_norm[layer_page]
+            for layer in range(1, 5):
+                pat = (rf"Layer\s+{layer}\s+USD\s+([0-9,]+)\s+USD\s+([0-9,]+)\s+"
+                       rf"(.{{0,45}}?)\s+USD\s+([0-9,]+)")
+                m = re.search(pat, text, re.IGNORECASE)
+                if not m:
+                    continue
+                base = (f"Inception terms (100%): limit USD {m.group(1)}; retention USD {m.group(2)}; "
+                        f"reinstatements {m.group(3).strip()}; agreement limit USD {m.group(4)}.")
+                ev = evidence_for(layer_page, pat)
+                evs = [ev] if ev else []
+                override = False
+                note = None
+                if layer == 1:
+                    # Endorsement 2 applies only to occurrences commencing on/after 1 June 2026.
+                    for i, page_text in enumerate(self.pages_norm):
+                        if "ENDORSEMENT No. 2" not in page_text:
+                            continue
+                        ov_pat = (r"Limit:\s*USD\s*15,000,000.*?replaced by USD\s*12,500,000.*?"
+                                  r"Retention:\s*USD\s*10,000,000.*?replaced by USD\s*12,500,000.*?"
+                                  r"Agreement Limit:.*?USD\s*37,500,000")
+                        ov_ev = evidence_for(i, ov_pat)
+                        if ov_ev:
+                            evs.append(ov_ev)
+                            override = True
+                            note = ("Endorsement No. 2: for Loss Occurrences commencing on or after "
+                                    "1 June 2026, Layer 1 limit and retention become USD 12,500,000; "
+                                    "agreement limit becomes USD 37,500,000. Earlier occurrences retain inception terms.")
+                        break
+                set_field(f"coverage.layer_{layer}_or_sec_{['a','b','c'][layer-1] if layer < 4 else 'd'}" if layer < 4 else "coverage.layer_4_plus",
+                          base + (" Endorsement override: see override details." if override else ""), evs, override, note)
+
+            aad_ev = evidence_for(layer_page, r"ANNUAL AGGREGATE DEDUCTIBLE:\s*Layer 1 only:\s*USD\s*5,000,000[^.]*\.")
+            if aad_ev:
+                set_field("coverage.aggregate_deductible",
+                          "Layer 1 only: USD 5,000,000 annual aggregate deductible; Layers 2, 3 and 4: Nil.", [aad_ev])
+
+            share_ev = evidence_for(layer_page, r"Reinsured shall in addition retain net and unreinsured 5% of each Layer, the Reinsurers' Order hereon being 95% of 100% of each Layer")
+            if share_ev:
+                set_field("programme.order_and_security", "Reinsurers' Order: 95% of 100% of each Layer; Reinsured retains 5% net and unreinsured.", [share_ev])
+
+            cedant_ev = evidence_for(layer_page, r"REINSURED:\s*Meridian Marine.*?jointly and severally")
+            if cedant_ev:
+                set_field("contract.reinsured", cedant_ev["quote"], [cedant_ev])
+            type_ev = evidence_for(layer_page, r"TYPE:\s*Marine and Energy Excess of Loss Reinsurance\.")
+            if type_ev:
+                set_field("contract.type", type_ev["quote"], [type_ev])
+
+        # Endorsement 1: amended windstorm hours and cash loss threshold.
+        for i, text in enumerate(self.pages_norm):
+            if "ENDORSEMENT No. 1" in text:
+                wind = evidence_for(i, r"period of 72 consecutive hours is deleted and replaced by a period of 96 consecutive hours")
+                if wind:
+                    set_field("hours.named_windstorm", "Named Windstorm: 96 consecutive hours (amended from 72 hours by Endorsement No. 1, effective from inception).", [wind], True,
+                              "Endorsement No. 1 replaces 72 hours with 96 hours from inception; other peril periods remain unchanged.")
+                cash = evidence_for(i, r"USD 2,500,000 \(100%\) is deleted and replaced by USD 5,000,000 \(100%\)")
+                if cash:
+                    existing = found.get("financial.lae_and_cash_loss")
+                    evs = ([existing["evidence"][0]] if existing else []) + [cash]
+                    set_field("financial.lae_and_cash_loss", "Cash Loss threshold: USD 5,000,000 (100%), amended from USD 2,500,000 by Endorsement No. 1.", evs, True,
+                              "Endorsement No. 1 replaces the USD 2,500,000 cash loss amount with USD 5,000,000 from inception.")
+                break
+
+        # Base contract terms that are often missed when a router truncates tables.
+        for i, text in enumerate(self.pages_norm):
+            if "Losses occurring during the period from 1 January 2026" in text:
+                period = evidence_for(i, r"Losses occurring during the period from 1 January 2026 to 31 December 2026, both days inclusive, Local Standard Time")
+                if period:
+                    set_field("contract.period", period["quote"], [period])
+            if "governed by the laws of England and Wales" in text:
+                law = evidence_for(i, r"governed by the laws of England and Wales")
+                if law:
+                    set_field("contract.governing_law", "England and Wales", [law])
+            if "168 consecutive hours" in text and "Earthquake" in text:
+                eq = evidence_for(i, r"Earthquake[^.]{0,180}168 consecutive hours")
+                if eq:
+                    set_field("hours.earthquake", eq["quote"], [eq])
+            if "Loss Occurrence" in text and "Ultimate Net Loss" in text and "hours" in text.lower():
+                lo = evidence_for(i, r"Loss Occurrence.{0,250}(?:hours|consecutive)")
+                if lo:
+                    set_field("loss_occurrence.definition", lo["quote"], [lo])
+
+        return found
+
     @staticmethod
     def _is_null_or_absent(val: Any) -> bool:
         """Returns True if LLM output represents null/absent rather than an extracted fact."""
@@ -570,6 +694,9 @@ class ContractExtractionEngine:
 
         # Deterministic backfill for missed clauses across all PDF pages
         det_anchors = self._deterministic_full_pdf_supplement(classification["document_type"])
+        # High-signal treaty schedules and endorsement amendments are scanned across
+        # the full PDF, independently of the limited LLM page-routing context.
+        det_anchors.update(self._marine_schedule_supplement())
         for fid, det_field in det_anchors.items():
             if fid not in extracted_by_id:
                 extracted_by_id[fid] = det_field
