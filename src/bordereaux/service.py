@@ -45,5 +45,6 @@ def process_bordereaux_file(filename, file_bytes, sheet_name=""):
         "rollup": build_rollup(records),
         "issues": issues[:200],
         "preview": records[:20],
+        "analysis_records": records,
         "notice": "This is an ingestion and data-quality preview. Treaty matching and recovery calculations are not run in this phase.",
     }

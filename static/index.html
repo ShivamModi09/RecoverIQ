@@ -532,6 +532,15 @@
         <h3 style="margin:22px 0 10px;">Data Quality Issues</h3>
         <div id="bordereaux-issues" style="font-size:0.85rem;color:var(--text-muted);">No issues reported.</div>
         <p id="bordereaux-notice" style="margin-top:18px;padding:12px;background:#FFF7ED;border-radius:6px;color:#9A3412;font-size:0.85rem;"></p>
+        <div id="bordereaux-agent-panel" style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div><h3 style="margin:0 0 5px;">Bordereaux Intelligence Agent</h3>
+              <p style="margin:0;color:var(--text-muted);font-size:0.85rem;">Profiles treaty-relevant Excel fields, checks information completeness and compares the data with the existing Contract Intelligence extraction.</p></div>
+            <button class="btn-action" id="bordereaux-agent-btn" onclick="runBordereauxAgent()" style="background:var(--accent,#1F4E78);color:white;border:0;">Analyze Excel & Treaty</button>
+          </div>
+          <div id="bordereaux-agent-status" style="margin-top:10px;font-size:0.85rem;color:var(--text-muted);">Upload a bordereaux, then analyze its important fields and compare them with the treaty already extracted in Contract Intelligence.</div>
+          <div id="bordereaux-agent-results" style="display:none;margin-top:14px;"></div>
+        </div>
         <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border);">
           <h3 style="margin:0 0 8px;">Contract-to-Bordereaux Matching</h3>
           <p style="color:var(--text-muted);font-size:0.85rem;">First extract a treaty PDF in Contract Intelligence, then match this inspected bordereaux using its UMR.</p>
@@ -2635,6 +2644,41 @@ function renderBordereauxResults(data) {
 }
 
 
+
+// Treaty-aware Bordereaux Intelligence: Contract Intelligence remains the source of treaty terms.
+async function runBordereauxAgent() {
+  const button=document.getElementById('bordereaux-agent-btn');
+  const status=document.getElementById('bordereaux-agent-status');
+  const target=document.getElementById('bordereaux-agent-results');
+  button.disabled=true; status.textContent='Profiling important Excel fields and comparing treaty requirements…'; target.style.display='none';
+  try {
+    const response=await fetch('/api/bordereaux/intelligence/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+    const data=await response.json();
+    if(!response.ok || data.status!=='success') throw new Error(data.error || 'Bordereaux Intelligence failed.');
+    renderBordereauxAgent(data);
+    const p=data.profile||{};
+    status.textContent=`Analysis complete · ${p.records||0} claims · ${p.relevant_fields_detected||0} relevant fields identified`;
+  } catch(error) { status.textContent=error.message || 'Bordereaux Intelligence failed.'; }
+  finally { button.disabled=false; }
+}
+function renderBordereauxAgent(data) {
+  const target=document.getElementById('bordereaux-agent-results'); target.style.display='block';
+  const p=data.profile||{}, fields=p.fields||[], treaty=data.treaty_comparison||{}, screening=data.screening||{};
+  const statusStyle={present:'background:#DCFCE7;color:#166534',partial:'background:#FEF3C7;color:#92400E',blank:'background:#FEE2E2;color:#991B1B',information_present:'background:#DCFCE7;color:#166534',data_review:'background:#FEF3C7;color:#92400E'};
+  const fieldRows=fields.map(f=>`<tr><td>${escapeBdx(f.label)}</td><td>${escapeBdx(f.category)}</td><td>${escapeBdx(f.source_column||'Not detected')}</td><td><span style="padding:3px 8px;border-radius:12px;font-size:.75rem;${statusStyle[f.status]||''}">${escapeBdx((f.status||'review').replace('_',' ').toUpperCase())}</span></td><td>${Number(f.populated_rows||0)}/${Number(f.total_rows||0)}</td><td>${escapeBdx((f.sample_values||[]).join(' · '))}</td><td>${escapeBdx(f.purpose)}</td></tr>`).join('');
+  const checkRows=(treaty.checks||[]).map(c=>`<tr><td>${escapeBdx(c.contract_label)}</td><td>${escapeBdx(c.contract_value)}</td><td>${(c.related_excel_fields||[]).map(f=>`${escapeBdx(f.label)}: ${escapeBdx(f.source_column||'not detected')} (${Number(f.populated_rows||0)}/${Number(f.total_rows||0)})`).join('<br>')}</td><td><span style="padding:3px 8px;border-radius:12px;font-size:.75rem;${statusStyle[c.status]||''}">${escapeBdx((c.status||'review').replace('_',' ').toUpperCase())}</span></td><td>${escapeBdx(c.purpose)}</td></tr>`).join('');
+  const findings=screening.findings||[];
+  const findingRows=findings.map(f=>`<div style="border:1px solid var(--card-border);border-radius:8px;padding:12px;margin-top:9px;"><strong>${escapeBdx(f.title)}</strong> <span style="font-size:.72rem;">${escapeBdx((f.severity||'info').toUpperCase())}</span><div style="font-size:.84rem;margin-top:6px;">${escapeBdx(f.why_flagged||f.message)}</div><div style="font-size:.82rem;margin-top:5px;"><strong>Suggested action:</strong> ${escapeBdx(f.suggested_action||f.action)}</div><div style="font-size:.74rem;color:var(--text-muted);margin-top:5px;">Claims: ${escapeBdx((f.claim_ids||[]).join(', ')||'—')} · Rows: ${escapeBdx((f.rows||[]).join(', ')||'—')} · Confidence: ${escapeBdx(f.confidence||'—')}</div></div>`).join('');
+  const identityColor=treaty.status==='matched'?'#DCFCE7':(treaty.status==='contract_not_extracted'?'#DBEAFE':'#FEF3C7');
+  target.innerHTML=`
+  <div class="kpi-grid"><div class="kpi-card"><div class="kpi-label">Claims reviewed</div><div class="kpi-val">${Number(p.records||0)}</div></div><div class="kpi-card"><div class="kpi-label">Relevant fields found</div><div class="kpi-val">${Number(p.relevant_fields_detected||0)}</div></div><div class="kpi-card"><div class="kpi-label">Source columns</div><div class="kpi-val">${Number(p.source_column_count||0)}</div></div><div class="kpi-card"><div class="kpi-label">Screening findings</div><div class="kpi-val">${Number((screening.summary||{}).total_findings||0)}</div></div></div>
+  <h4 style="margin:18px 0 8px;">Important Excel Information</h4><p style="font-size:.8rem;color:var(--text-muted);margin:0 0 8px;">${escapeBdx(p.filename||'Workbook')} · Worksheet: ${escapeBdx(p.worksheet||'—')}. Only treaty-, claim- and recovery-relevant fields are shown.</p>
+  <div style="overflow-x:auto;"><table><thead><tr><th>Important field</th><th>Category</th><th>Excel column</th><th>Status</th><th>Populated rows</th><th>Sample values</th><th>Why it matters</th></tr></thead><tbody>${fieldRows||'<tr><td colspan="7">No relevant fields were detected in the selected worksheet.</td></tr>'}</tbody></table></div>
+  <h4 style="margin:22px 0 8px;">Treaty-to-Excel Comparison</h4><div style="padding:11px;border-radius:7px;background:${identityColor};margin-bottom:10px;"><strong>Contract identity: ${escapeBdx((treaty.status||'not checked').replace('_',' ').toUpperCase())}</strong><div style="font-size:.84rem;margin-top:4px;">${escapeBdx(treaty.message||'')}</div>${treaty.contract_umr?`<div style="font-size:.8rem;margin-top:4px;">Contract UMR: ${escapeBdx(treaty.contract_umr)}</div>`:''}</div>
+  <div style="overflow-x:auto;"><table><thead><tr><th>Extracted treaty term</th><th>Contract value</th><th>Related Excel information</th><th>Assessment</th><th>Purpose</th></tr></thead><tbody>${checkRows||`<tr><td colspan="5">${treaty.status==='contract_not_extracted'?'No treaty extraction available. Run Contract Intelligence first.':'No populated relevant treaty terms were available for comparison.'}</td></tr>`}</tbody></table></div>
+  <h4 style="margin:22px 0 8px;">Claim Investigation Findings</h4>${findingRows||'<p style="font-size:.85rem;color:var(--text-muted);">No additional screening findings. This does not establish that the bordereaux is error-free.</p>'}
+  <div style="margin-top:13px;padding:11px;background:#F8FAFC;border-radius:7px;font-size:.77rem;color:var(--text-muted);"><strong>Important:</strong> ${(data.limitations||[]).map(escapeBdx).join(' ')} Analysis mode: ${escapeBdx(data.analysis_mode||'deterministic')}.</div>`;
+}
 
 // Stage 2: exact UMR identity match against the latest Contract Intelligence extraction.
 async function matchBordereauxToContract() {

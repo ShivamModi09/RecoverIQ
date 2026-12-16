@@ -15,7 +15,9 @@ def validate_records(records, mapping):
     seen_claims = set()
     for record in records:
         row_number = record.get("_source_row")
-        item = {field: record.get(source_column) for field, source_column in mapping.items()}
+        item = dict(record)
+        for field, source_column in mapping.items():
+            item[field] = record.get(source_column)
         item["source_row"] = row_number
 
         for field in REQUIRED_FIELDS:
