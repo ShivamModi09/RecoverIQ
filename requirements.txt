@@ -4,3 +4,6 @@ groq>=0.37.0
 python-dotenv>=1.0.0
 jsonschema>=4.18.0
 anthropic>=2.21.0
+
+# Excel workbook ingestion for Bordereaux Intelligence
+openpyxl>=3.1.2

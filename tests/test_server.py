@@ -49,6 +49,31 @@ class TestRecoverIQServer(unittest.TestCase):
         self.assertEqual(res["treaty_id"], "TR-2025-PROP-01")
         self.assertEqual(res["retention_usd"], 2000000.0)
 
+    def test_post_bordereaux_intelligence_profile(self):
+        import server
+        previous_bdx = server.LAST_BORDEREAUX_RESULT
+        previous_contract = server.CACHED_EXTRACTION
+        server.LAST_BORDEREAUX_RESULT = {
+            "status": "success", "filename": "test.csv", "worksheet": "CSV",
+            "headers": ["Claim Reference", "UMR", "Loss_Date_CR0119", "Original_Currency_CR0109"],
+            "analysis_records": [{"Claim Reference": "C-1", "UMR": "U-1", "Loss_Date_CR0119": "2026-01-02", "Original_Currency_CR0109": "USD", "claim_id": "C-1", "treaty_id": "U-1", "gross_loss_usd": 100}],
+            "issues": [],
+        }
+        server.CACHED_EXTRACTION = {"document": {"umr": "U-1"}, "fields": [{"field_id": "contract.umr", "value": "U-1"}]}
+        try:
+            self.handler.path = "/api/bordereaux/intelligence/analyze"
+            self.handler.headers = {"Content-Length": "2"}
+            self.handler.rfile = io.BytesIO(b"{}")
+            self.handler.do_POST()
+            self.handler.send_response.assert_called_with(200)
+            payload = json.loads(self.handler.wfile.write.call_args[0][0].decode("utf-8"))
+            self.assertEqual(payload["status"], "success")
+            self.assertEqual(payload["treaty_comparison"]["status"], "matched")
+            self.assertIn("loss_date", [f["field"] for f in payload["profile"]["fields"]])
+        finally:
+            server.LAST_BORDEREAUX_RESULT = previous_bdx
+            server.CACHED_EXTRACTION = previous_contract
+
     def test_post_generate_notice_agent(self):
         payload = json.dumps({"claim_id": "CLM-2025-001"}).encode("utf-8")
         self.handler.path = "/api/agent/generate-notice"

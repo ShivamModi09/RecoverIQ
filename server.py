@@ -81,6 +81,7 @@ DEFAULT_PDF_PATH = "data/test_contracts/Meridian_ME_XL_2026_Contract_B0917ME2604
 ACTIVE_PDF_PATH = DEFAULT_PDF_PATH
 ACTIVE_FITZ_DOC = fitz.open(DEFAULT_PDF_PATH) if os.path.exists(DEFAULT_PDF_PATH) else None
 CACHED_EXTRACTION = None
+LAST_BORDEREAUX_RESULT = None
 
 class RecoverIQHandler(http.server.SimpleHTTPRequestHandler):
 
@@ -197,6 +198,92 @@ class RecoverIQHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Content-type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps(CACHED_EXTRACTION).encode("utf-8"))
+            return
+
+        elif self.path == "/api/bordereaux/upload":
+            global LAST_BORDEREAUX_RESULT
+            try:
+                from src.bordereaux import process_bordereaux_file
+                filename = req_data.get("filename", "")
+                encoded = req_data.get("file_base64", "")
+                sheet_name = req_data.get("sheet_name", "")
+                if not encoded:
+                    raise ValueError("No file content was provided.")
+                if "," in encoded and encoded.startswith("data:"):
+                    encoded = encoded.split(",", 1)[1]
+                try:
+                    file_bytes = base64.b64decode(encoded, validate=True)
+                except Exception:
+                    raise ValueError("The uploaded file could not be decoded. Please reselect it and try again.")
+                result = process_bordereaux_file(filename, file_bytes, sheet_name)
+                LAST_BORDEREAUX_RESULT = result
+                self.send_response(200)
+            except ValueError as exc:
+                result = {"status": "error", "error": str(exc)}
+                self.send_response(400)
+            except Exception as exc:
+                print("Bordereaux upload error:", repr(exc))
+                result = {"status": "error", "error": "Bordereaux processing failed. Check the server terminal for details."}
+                self.send_response(500)
+            self.send_header("Content-type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(json.dumps(result, default=str).encode("utf-8"))
+            return
+
+        elif self.path == "/api/bordereaux/intelligence/analyze":
+            try:
+                from src.bordereaux.intelligence import build_bordereaux_intelligence
+                if not LAST_BORDEREAUX_RESULT:
+                    raise ValueError("Upload and inspect a bordereaux file before running Excel Intelligence.")
+                result = build_bordereaux_intelligence(LAST_BORDEREAUX_RESULT, CACHED_EXTRACTION)
+                self.send_response(200)
+            except ValueError as exc:
+                result = {"status": "error", "error": str(exc)}
+                self.send_response(400)
+            except Exception as exc:
+                print("Treaty-aware Bordereaux Intelligence error:", repr(exc))
+                result = {"status": "error", "error": "Excel Intelligence failed. Check the server terminal."}
+                self.send_response(500)
+            self.send_header("Content-type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(json.dumps(result, default=str).encode("utf-8"))
+            return
+
+        elif self.path == "/api/bordereaux/agent/analyze":
+            try:
+                from src.bordereaux.agent import analyze_bordereaux
+                if not LAST_BORDEREAUX_RESULT:
+                    raise ValueError("Upload and inspect a bordereaux file before running the agent.")
+                records = LAST_BORDEREAUX_RESULT.get("analysis_records") or LAST_BORDEREAUX_RESULT.get("preview") or []
+                result = analyze_bordereaux(records, LAST_BORDEREAUX_RESULT.get("issues", []))
+                self.send_response(200)
+            except ValueError as exc:
+                result = {"status": "error", "error": str(exc)}
+                self.send_response(400)
+            except Exception as exc:
+                print("Bordereaux Intelligence Agent error:", repr(exc))
+                result = {"status": "error", "error": "Agent analysis failed. Check the server terminal."}
+                self.send_response(500)
+            self.send_header("Content-type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(json.dumps(result, default=str).encode("utf-8"))
+            return
+
+        elif self.path == "/api/bordereaux/match-contract":
+            try:
+                from src.bordereaux.treaty_matching import match_bordereaux_to_contract
+                result = match_bordereaux_to_contract(LAST_BORDEREAUX_RESULT, CACHED_EXTRACTION)
+                self.send_response(200)
+            except ValueError as exc:
+                result = {"status": "error", "error": str(exc)}
+                self.send_response(400)
+            except Exception as exc:
+                print("Bordereaux treaty matching error:", repr(exc))
+                result = {"status": "error", "error": "Treaty matching failed. Check the server terminal."}
+                self.send_response(500)
+            self.send_header("Content-type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(json.dumps(result, default=str).encode("utf-8"))
             return
 
         else:

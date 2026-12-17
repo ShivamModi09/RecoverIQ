@@ -8,6 +8,8 @@ venv/
 .env
 .cursorrules
 .antigravity-agent.md
+.env.example
+.venv/
 
 # Uploaded test contracts & sensitive customer/test files
 data/uploaded_contracts/*
